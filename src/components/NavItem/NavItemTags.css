@@ -1,0 +1,13 @@
+.js-nav-item-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.js-nav-item-tags__item {
+  display: inline-flex;
+}

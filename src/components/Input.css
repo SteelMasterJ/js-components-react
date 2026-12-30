@@ -1,0 +1,448 @@
+.js-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--js-space-2);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--js-font-family);
+  color: var(--js-color-text);
+}
+
+.js-input--label-top {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--js-space-1);
+}
+
+.js-input__label {
+  font-size: var(--js-font-size-sm);
+  font-weight: 600;
+  color: var(--js-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.js-input__label--wrap {
+  white-space: normal;
+}
+
+.js-input--label-placeholder {
+  position: relative;
+}
+
+.js-input--label-placeholder .js-input__label {
+  position: absolute;
+  top: 0.25rem;
+  inset-inline-start: calc(var(--js-space-3) + 1px);
+  max-width: calc(100% - 2 * var(--js-space-3) - 2px);
+  z-index: 1;
+  font-size: var(--js-font-size-xs);
+  line-height: 1.2;
+  color: var(--js-color-text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--js-transition-fast);
+}
+
+.js-input--label-placeholder.js-input--has-value .js-input__label--visible {
+  opacity: 1;
+}
+
+.js-input--label-placeholder.js-input--has-value .js-input__box {
+  padding-top: 1.2rem;
+  padding-bottom: 0.3rem;
+}
+
+.js-input--label-placeholder.js-input--has-value .js-input__native {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.js-input__field-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--js-space-1);
+}
+
+.js-input__anchor {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.js-input__box {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--js-space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--js-touch-min);
+  padding: 0 var(--js-space-3);
+  border: 1px solid var(--js-color-border-strong);
+  border-radius: var(--js-radius-sm);
+  background-color: var(--js-color-surface);
+  color: var(--js-color-text);
+  transition: border-color var(--js-transition-fast),
+    box-shadow var(--js-transition-fast), padding var(--js-transition-fast);
+}
+
+.js-input__box--multiline {
+  align-items: flex-start;
+  padding-block: var(--js-space-2);
+}
+
+.js-input__box:focus-within {
+  border-color: var(--js-color-focus);
+  outline: 2px solid var(--js-color-focus);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--js-color-focus) 20%, transparent);
+}
+
+.js-input__control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.js-input__native {
+  display: block;
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--js-font-size-md);
+  line-height: 1.4;
+  padding: 0.45rem 0;
+}
+
+.js-input__native::placeholder {
+  color: var(--js-color-text-muted);
+  opacity: 0.85;
+}
+
+.js-input__textarea {
+  resize: vertical;
+  padding: 0.15rem 0;
+}
+
+.js-input__select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.js-input__select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--js-space-2);
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.js-input__select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.js-input__select-placeholder {
+  color: var(--js-color-text-muted);
+  opacity: 0.85;
+}
+
+.js-input__caret {
+  flex-shrink: 0;
+  pointer-events: none;
+  color: var(--js-color-text-muted);
+  transition: transform var(--js-transition-fast);
+}
+
+.js-input__caret--open {
+  transform: rotate(180deg);
+}
+
+.js-input__icon,
+.js-input__action {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--js-color-text-muted);
+}
+
+.js-input__thumb {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--js-radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.js-input__thumb--lg {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.js-input__thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Error & Hint */
+.js-input__error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: var(--js-font-size-xs);
+  font-weight: 600;
+  color: var(--js-color-danger);
+}
+
+.js-input__hint {
+  margin: 0;
+  font-size: var(--js-font-size-xs);
+  color: var(--js-color-text-muted);
+}
+
+.js-input--invalid .js-input__box {
+  border-color: var(--js-color-danger);
+}
+
+.js-input--invalid .js-input__box:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--js-color-danger) 22%, transparent);
+}
+
+.js-input--invalid .js-input__action {
+  color: var(--js-color-danger);
+}
+
+/* Sizes */
+.js-input--xs .js-input__native {
+  font-size: var(--js-font-size-xs);
+  padding: 0.25rem 0;
+}
+
+.js-input--sm .js-input__native {
+  font-size: var(--js-font-size-sm);
+  padding: 0.35rem 0;
+}
+
+.js-input--lg .js-input__native {
+  font-size: var(--js-font-size-lg);
+  padding: 0.55rem 0;
+}
+
+.js-input--xl .js-input__native {
+  font-size: var(--js-font-size-xl);
+  padding: 0.65rem 0;
+}
+
+/* Disabled */
+.js-input--disabled .js-input__box {
+  background-color: var(--js-color-disabled-bg);
+  color: var(--js-color-disabled-text);
+  border-color: var(--js-color-border);
+  cursor: not-allowed;
+}
+
+.js-input--disabled .js-input__native {
+  cursor: not-allowed;
+}
+
+/* Dark theme */
+.js-input--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
+  color: var(--js-color-text-inverse);
+}
+
+.js-input--dark .js-input__label {
+  color: var(--js-color-text-inverse);
+}
+
+.js-input--dark .js-input__box {
+  background-color: var(--js-color-surface-dark);
+  border-color: var(--js-color-border-dark);
+  color: var(--js-color-text-inverse);
+}
+
+.js-input--dark .js-input__box:focus-within {
+  border-color: var(--js-color-focus);
+}
+
+.js-input--dark.js-input--disabled .js-input__box {
+  background-color: var(--js-color-disabled-dark-bg);
+  color: var(--js-color-disabled-dark-text);
+  border-color: var(--js-color-divider-dark);
+}
+
+.js-input--dark .js-input__error,
+.js-input--dark.js-input--invalid .js-input__action {
+  color: var(--js-color-danger-dark-text);
+}
+
+.js-input--dark.js-input--invalid .js-input__box {
+  border-color: var(--js-color-danger-border);
+}
+
+.js-input--dark.js-input--label-placeholder .js-input__label,
+.js-input--dark .js-input__select-placeholder,
+.js-input--dark .js-input__native::placeholder,
+.js-input--dark .js-input__hint,
+.js-input--dark .js-input__icon,
+.js-input--dark .js-input__caret {
+  color: var(--js-color-text-inverse-muted);
+}
+
+/* Dropdown (Select & Autocomplete) */
+.js-input__drop {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: var(--js-z-dropdown);
+  box-sizing: border-box;
+  min-width: 100%;
+  max-width: calc(100vw - 1.5rem);
+  max-height: 16rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: var(--js-space-2);
+  border-radius: var(--js-radius-md);
+  box-shadow: var(--js-shadow-md);
+  text-align: left;
+}
+
+.js-input__drop--above {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}
+
+.js-input__drop--right {
+  left: auto;
+  right: 0;
+}
+
+.js-input__drop--sm {
+  width: min(14rem, calc(100vw - 1.5rem));
+}
+
+.js-input__drop--md {
+  width: min(19rem, calc(100vw - 1.5rem));
+}
+
+.js-input__drop--lg {
+  width: min(24rem, calc(100vw - 1.5rem));
+}
+
+.js-input__drop--light {
+  background-color: var(--js-color-surface);
+  border: 1px solid var(--js-color-border);
+  color: var(--js-color-text);
+}
+
+.js-input__drop--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+  background-color: var(--js-color-surface-dark);
+  border: 1px solid var(--js-color-divider-dark);
+  color: var(--js-color-text-inverse);
+}
+
+.js-input__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--js-space-2);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: var(--js-radius-md);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--js-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--js-transition-fast),
+    color var(--js-transition-fast);
+}
+
+.js-input__option-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.js-input__option-check {
+  flex-shrink: 0;
+  color: var(--js-color-primary);
+}
+
+.js-input__drop--dark .js-input__option-check {
+  color: var(--js-color-text-inverse);
+}
+
+.js-input__drop--light .js-input__option:hover:not(:disabled),
+.js-input__drop--light .js-input__option--active:not(:disabled) {
+  background-color: var(--js-color-primary-soft);
+  color: var(--js-color-primary-hover);
+}
+
+.js-input__drop--light .js-input__option--selected {
+  color: var(--js-color-primary-hover);
+}
+
+.js-input__drop--dark .js-input__option:hover:not(:disabled),
+.js-input__drop--dark .js-input__option--active:not(:disabled) {
+  background-color: var(--js-color-surface-dark-hover);
+}
+
+.js-input__option--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.js-input__option-label {
+  font-weight: 600;
+}
+
+.js-input__option-sub {
+  font-size: var(--js-font-size-xs);
+  opacity: 0.8;
+}
+
+@media (pointer: coarse) {
+  .js-input__option {
+    min-height: var(--js-touch-min);
+  }
+}
+
+@media (max-width: 480px) {
+  .js-input:not(.js-input--label-top) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--js-space-1);
+  }
+}

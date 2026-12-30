@@ -1,0 +1,302 @@
+.js-accordion {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  font-family: var(--js-font-family);
+  line-height: var(--js-line-height);
+  color: var(--js-color-text);
+  text-align: left;
+}
+
+/* Variants */
+.js-accordion--bordered {
+  box-sizing: border-box;
+  background-color: var(--js-color-surface);
+  border: 1px solid var(--js-color-border);
+  border-radius: var(--js-radius-md);
+  overflow: hidden;
+}
+
+.js-accordion--bordered .js-accordion__item + .js-accordion__item {
+  border-top: 1px solid var(--js-color-divider);
+}
+
+.js-accordion--separated {
+  gap: var(--js-space-2);
+}
+
+.js-accordion--separated .js-accordion__item {
+  background-color: var(--js-color-surface);
+  border: 1px solid var(--js-color-border);
+  border-radius: var(--js-radius-md);
+  overflow: hidden;
+}
+
+.js-accordion--flush .js-accordion__item {
+  border-bottom: 1px solid var(--js-color-divider);
+}
+
+.js-accordion--flush .js-accordion__item:first-child {
+  border-top: 1px solid var(--js-color-divider);
+}
+
+.js-accordion__item {
+  min-width: 0;
+}
+
+.js-accordion__heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.js-accordion__trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--js-space-3);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--js-touch-min);
+  padding: var(--js-space-3) var(--js-space-4);
+  border: 0;
+  background-color: var(--js-color-surface-alt);
+  color: var(--js-color-text);
+  font-family: inherit;
+  font-size: var(--js-font-size-md);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--js-transition-fast),
+    color var(--js-transition-fast);
+}
+
+.js-accordion--flush .js-accordion__trigger {
+  background-color: transparent;
+  padding-inline: var(--js-space-2);
+}
+
+.js-accordion__trigger:hover:not(:disabled) {
+  background-color: var(--js-color-surface-hover);
+}
+
+.js-accordion__trigger:focus-visible {
+  outline: 2px solid var(--js-color-focus);
+  outline-offset: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.js-accordion__trigger--open {
+  background-color: var(--js-color-primary-soft);
+  color: var(--js-color-primary-hover);
+}
+
+.js-accordion--flush .js-accordion__trigger--open {
+  background-color: transparent;
+  color: var(--js-color-primary-hover);
+}
+
+.js-accordion__trigger:disabled {
+  background-color: var(--js-color-disabled-bg);
+  color: var(--js-color-disabled-text);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.js-accordion--flush .js-accordion__trigger:disabled {
+  background-color: transparent;
+}
+
+.js-accordion__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.1em;
+}
+
+.js-accordion__label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.js-accordion__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.js-accordion__sub-label {
+  font-size: var(--js-font-size-sm);
+  font-weight: 400;
+  color: var(--js-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.js-accordion__trigger--open .js-accordion__sub-label {
+  color: inherit;
+}
+
+.js-accordion__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 1.25em;
+  padding: 0.05em 0.45em;
+  border-radius: var(--js-radius-pill);
+  font-size: 0.75em;
+  font-weight: 700;
+  background-color: var(--js-color-primary-soft);
+  color: var(--js-color-primary-hover);
+}
+
+.js-accordion__trigger--open .js-accordion__badge {
+  background-color: var(--js-color-primary);
+  color: var(--js-color-primary-text);
+}
+
+.js-accordion__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--js-transition-fast);
+}
+
+.js-accordion__chevron--open {
+  transform: rotate(180deg);
+}
+
+.js-accordion__panel {
+  background-color: var(--js-color-surface);
+  border-top: 1px solid var(--js-color-divider);
+}
+
+.js-accordion--flush .js-accordion__panel {
+  background-color: transparent;
+  border-top-color: transparent;
+}
+
+.js-accordion__panel[hidden] {
+  display: none;
+}
+
+.js-accordion__body {
+  padding: var(--js-space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.js-accordion--flush .js-accordion__body {
+  padding: var(--js-space-2) var(--js-space-2) var(--js-space-4);
+}
+
+/* Sizes */
+.js-accordion--sm .js-accordion__trigger {
+  font-size: var(--js-font-size-sm);
+  padding: var(--js-space-2) var(--js-space-3);
+  gap: var(--js-space-2);
+}
+
+.js-accordion--sm .js-accordion__body {
+  padding: var(--js-space-3);
+  font-size: var(--js-font-size-sm);
+}
+
+.js-accordion--lg .js-accordion__trigger {
+  font-size: var(--js-font-size-lg);
+  padding: var(--js-space-4) var(--js-space-5);
+}
+
+.js-accordion--lg .js-accordion__body {
+  padding: var(--js-space-5);
+}
+
+/* Dark theme */
+.js-accordion--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
+  color: var(--js-color-text-inverse);
+}
+
+.js-accordion--dark.js-accordion--bordered,
+.js-accordion--dark.js-accordion--separated .js-accordion__item {
+  background-color: var(--js-color-surface-dark);
+  border-color: var(--js-color-divider-dark);
+}
+
+.js-accordion--dark.js-accordion--bordered .js-accordion__item + .js-accordion__item,
+.js-accordion--dark.js-accordion--flush .js-accordion__item,
+.js-accordion--dark.js-accordion--flush .js-accordion__item:first-child {
+  border-color: var(--js-color-divider-dark);
+}
+
+.js-accordion--dark .js-accordion__trigger {
+  background-color: var(--js-color-surface-dark);
+  color: var(--js-color-text-inverse);
+}
+
+.js-accordion--dark.js-accordion--flush .js-accordion__trigger {
+  background-color: transparent;
+}
+
+.js-accordion--dark .js-accordion__trigger:hover:not(:disabled) {
+  background-color: var(--js-color-surface-dark-hover);
+}
+
+.js-accordion--dark .js-accordion__trigger--open {
+  background-color: var(--js-color-surface-dark-hover);
+  color: var(--js-color-primary-soft);
+}
+
+.js-accordion--dark.js-accordion--flush .js-accordion__trigger--open {
+  background-color: transparent;
+  color: var(--js-color-primary-soft);
+}
+
+.js-accordion--dark .js-accordion__trigger:disabled {
+  background-color: var(--js-color-surface-dark);
+  color: var(--js-color-text-inverse-muted);
+  opacity: 0.5;
+}
+
+.js-accordion--dark .js-accordion__sub-label {
+  color: var(--js-color-text-inverse-muted);
+}
+
+.js-accordion--dark .js-accordion__badge {
+  background-color: var(--js-color-info-dark-bg);
+  color: var(--js-color-info-dark-text);
+}
+
+.js-accordion--dark .js-accordion__trigger--open .js-accordion__badge {
+  background-color: var(--js-color-primary-soft);
+  color: var(--js-color-primary-hover);
+}
+
+.js-accordion--dark .js-accordion__panel {
+  background-color: var(--js-color-surface-dark);
+  border-top-color: var(--js-color-divider-dark);
+  color: var(--js-color-text-inverse);
+}
+
+.js-accordion--dark.js-accordion--flush .js-accordion__panel {
+  background-color: transparent;
+  border-top-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-accordion__trigger,
+  .js-accordion__chevron {
+    transition: none;
+  }
+}

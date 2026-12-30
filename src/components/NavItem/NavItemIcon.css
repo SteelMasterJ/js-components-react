@@ -1,0 +1,50 @@
+.js-nav-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1em;
+}
+
+.js-nav-item-icon--lg {
+  font-size: 1.6em;
+}
+
+.js-nav-item-thumb {
+  display: block;
+  flex-shrink: 0;
+  width: 2.5em;
+  border-radius: var(--js-radius-sm);
+  overflow: hidden;
+  background-color: var(--js-color-surface-alt);
+}
+
+.js-nav-item-thumb--lg {
+  width: 3.5em;
+}
+
+.js-nav-item-thumb--full {
+  width: 100%;
+  border-radius: 0;
+}
+
+.js-nav-item-thumb > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.js-nav-item-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.js-nav-item-number--lg {
+  font-size: 1.75em;
+}
