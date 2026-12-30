@@ -1,9 +1,11 @@
 import {
+  forwardRef,
   useCallback,
   useEffect,
   useId,
   useRef,
   type ComponentType,
+  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -11,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { JsIcon } from "./Icon";
 import { useControllableState } from "../hooks/useControllableState";
+import { useIsomorphicLayoutEffect } from "../hooks/useIsomorphicLayoutEffect";
 import type { JsHeadingLevel, JsModalSize } from "../types";
 import "./Modal.css";
 
@@ -24,7 +27,47 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-export interface JsModalProps {
+// Module-level ref-counted body scroll lock so nested/overlapping modals never clobber overflow
+let openModalCount = 0;
+let savedBodyOverflow = "";
+
+function lockBodyScroll(): void {
+  if (typeof document === "undefined") return;
+  if (openModalCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  openModalCount += 1;
+}
+
+function unlockBodyScroll(): void {
+  if (typeof document === "undefined") return;
+  openModalCount = Math.max(0, openModalCount - 1);
+  if (openModalCount === 0) {
+    document.body.style.overflow = savedBodyOverflow || "";
+    savedBodyOverflow = "";
+  }
+}
+
+function isFocusableVisible(el: HTMLElement, root: HTMLElement): boolean {
+  if (el.closest("[hidden],[inert]")) return false;
+  const hasLayout = root.getClientRects().length > 0;
+  if (hasLayout && el.getClientRects().length === 0) return false;
+  if (typeof window !== "undefined") {
+    let node: HTMLElement | null = el;
+    while (node && node !== root.parentElement) {
+      const style = window.getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") {
+        return false;
+      }
+      node = node.parentElement;
+    }
+  }
+  return true;
+}
+
+export interface JsModalProps
+  extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -49,30 +92,35 @@ export interface JsModalProps {
   children?: ReactNode;
 }
 
-export function JsModal({
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  onOpen,
-  onClose,
-  title = "",
-  ariaLabel = "Dialog",
-  headingLevel = 2,
-  size = "md",
-  closeOnBackdrop = true,
-  closeOnEsc = true,
-  hideClose = false,
-  closeLabel = "Close dialog",
-  header,
-  footer,
-  closeIcon,
-  component: DynamicComponent = null,
-  componentProps,
-  teleportTo = "body",
-  disableTeleport = false,
-  className = "",
-  children,
-}: JsModalProps) {
+export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
+  {
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    onOpen,
+    onClose,
+    title = "",
+    ariaLabel = "Dialog",
+    headingLevel = 2,
+    size = "md",
+    closeOnBackdrop = true,
+    closeOnEsc = true,
+    hideClose = false,
+    closeLabel = "Close dialog",
+    header,
+    footer,
+    closeIcon,
+    component: DynamicComponent = null,
+    componentProps,
+    teleportTo = "body",
+    disableTeleport = false,
+    className = "",
+    children,
+    onKeyDown,
+    ...rest
+  },
+  forwardedRef
+) {
   const [isOpen, setIsOpen] = useControllableState<boolean>({
     value: openProp,
     defaultValue: defaultOpen,
@@ -83,15 +131,30 @@ export function JsModal({
   const titleId = `js-modal-title-${reactId}`;
   const dialogRef = useRef<HTMLElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
-  const originalBodyOverflowRef = useRef<string>("");
-  const wasOpenRef = useRef<boolean>(false);
+  const backdropMouseDownRef = useRef<boolean>(false);
+  const hasFiredOpenRef = useRef<boolean>(false);
 
   const onOpenRef = useRef(onOpen);
-  onOpenRef.current = onOpen;
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useIsomorphicLayoutEffect(() => {
+    onOpenRef.current = onOpen;
+    onCloseRef.current = onClose;
+  }, [onOpen, onClose]);
 
-  const hasHeader = Boolean(title || header || !hideClose);
+  const setCombinedRef = useCallback(
+    (el: HTMLElement | null) => {
+      dialogRef.current = el;
+      if (typeof forwardedRef === "function") {
+        forwardedRef(el);
+      } else if (forwardedRef) {
+        forwardedRef.current = el;
+      }
+    },
+    [forwardedRef]
+  );
+
+  const hasHeader = Boolean(title || header != null || !hideClose);
+  const hasAccessibleHeading = Boolean(title || header != null);
 
   const close = useCallback(() => {
     if (!isOpen) return;
@@ -99,59 +162,95 @@ export function JsModal({
     onCloseRef.current?.();
   }, [isOpen, setIsOpen]);
 
+  const closeRef = useRef(close);
+  useIsomorphicLayoutEffect(() => {
+    closeRef.current = close;
+  }, [close]);
+
   const getFocusableElements = useCallback((): HTMLElement[] => {
     const dialog = dialogRef.current;
     if (!dialog) return [];
-    return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    return Array.from(
+      dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+    ).filter((el) => isFocusableVisible(el, dialog));
   }, []);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
 
-    if (isOpen) {
-      previouslyFocusedRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
-      originalBodyOverflowRef.current = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      if (!wasOpenRef.current) {
-        onOpenRef.current?.();
-      }
-      wasOpenRef.current = true;
-
-      const focusable = getFocusableElements();
-      if (focusable.length > 0) {
-        focusable[0].focus();
-      } else {
-        dialogRef.current?.focus();
-      }
-
-      return () => {
-        document.body.style.overflow = originalBodyOverflowRef.current || "";
-      };
+    if (!isOpen) {
+      hasFiredOpenRef.current = false;
+      return;
     }
 
-    if (wasOpenRef.current) {
-      wasOpenRef.current = false;
-      document.body.style.overflow = originalBodyOverflowRef.current || "";
-      if (
-        previouslyFocusedRef.current &&
-        typeof previouslyFocusedRef.current.focus === "function"
-      ) {
-        previouslyFocusedRef.current.focus();
-      }
+    const active = document.activeElement;
+    if (
+      !previouslyFocusedRef.current &&
+      active instanceof HTMLElement &&
+      !dialogRef.current?.contains(active)
+    ) {
+      previouslyFocusedRef.current = active;
+    }
+
+    lockBodyScroll();
+
+    if (!hasFiredOpenRef.current) {
+      hasFiredOpenRef.current = true;
+      onOpenRef.current?.();
+    }
+
+    const focusable = getFocusableElements();
+    if (focusable.length > 0) {
+      focusable[0].focus();
+    } else {
+      dialogRef.current?.focus();
+    }
+
+    return () => {
+      unlockBodyScroll();
+      const prev = previouslyFocusedRef.current;
       previouslyFocusedRef.current = null;
-    }
+      if (prev && prev.isConnected && typeof prev.focus === "function") {
+        prev.focus();
+      }
+    };
   }, [isOpen, getFocusableElements]);
 
+  // Document-level Escape binding so Escape still works after clicking backdrop when closeOnBackdrop={false}
+  useEffect(() => {
+    if (!isOpen || !closeOnEsc || typeof document === "undefined") return;
+    const onDocKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        closeRef.current();
+      }
+    };
+    document.addEventListener("keydown", onDocKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onDocKeyDown);
+    };
+  }, [isOpen, closeOnEsc]);
+
+  const handleBackdropMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
+    backdropMouseDownRef.current = event.target === event.currentTarget;
+  };
+
   const handleBackdropClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget && closeOnBackdrop) {
+    const startedOnBackdrop = backdropMouseDownRef.current;
+    backdropMouseDownRef.current = false;
+    if (
+      startedOnBackdrop &&
+      event.target === event.currentTarget &&
+      closeOnBackdrop
+    ) {
       close();
     }
   };
 
   const handleKeydown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) return;
+
     if (event.key === "Escape" && closeOnEsc) {
       event.stopPropagation();
       close();
@@ -159,18 +258,25 @@ export function JsModal({
     }
 
     if (event.key === "Tab") {
+      const dialog = dialogRef.current;
       const focusable = getFocusableElements();
       if (focusable.length === 0) {
         event.preventDefault();
+        dialog?.focus();
         return;
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      const isOutsideOrDialog =
+        !dialog || active === dialog || !dialog.contains(active);
 
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      if (event.shiftKey) {
+        if (active === first || isOutsideOrDialog) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || isOutsideOrDialog) {
         event.preventDefault();
         first.focus();
       }
@@ -187,39 +293,55 @@ export function JsModal({
     | "h5"
     | "h6";
 
-  const renderedHeader =
-    typeof header === "function"
-      ? header({ titleId })
-      : header != null
-        ? header
-        : title
-          ? (
-            <HeadingTag id={titleId} className="js-modal__title">
-              {title}
-            </HeadingTag>
-          )
-          : null;
+  const isCustomHeaderFn = typeof header === "function";
+  const renderedHeader = isCustomHeaderFn
+    ? header({ titleId })
+    : header != null
+      ? header
+      : title
+        ? (
+          <HeadingTag id={titleId} className="js-modal__title">
+            {title}
+          </HeadingTag>
+        )
+        : null;
 
   const renderedFooter =
     typeof footer === "function" ? footer({ close }) : footer;
 
   const modalNode = (
-    <div className="js-modal-backdrop" onClick={handleBackdropClick}>
+    <div
+      className="js-modal-backdrop"
+      onMouseDown={handleBackdropMouseDown}
+      onClick={handleBackdropClick}
+    >
       <section
-        ref={dialogRef}
+        {...rest}
+        ref={setCombinedRef}
         className={["js-modal", `js-modal--${size}`, className]
           .filter(Boolean)
           .join(" ")}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={hasHeader && (title || header) ? titleId : undefined}
-        aria-label={!hasHeader || (!title && !header) ? ariaLabel : undefined}
+        aria-labelledby={
+          rest["aria-labelledby"] ??
+          (hasAccessibleHeading ? titleId : undefined)
+        }
+        aria-label={
+          rest["aria-label"] ??
+          (!hasAccessibleHeading ? ariaLabel : undefined)
+        }
         tabIndex={-1}
         onKeyDown={handleKeydown}
       >
         {hasHeader && (
           <header className="js-modal__header">
-            <div className="js-modal__title-wrap">{renderedHeader}</div>
+            <div
+              id={!isCustomHeaderFn && header != null ? titleId : undefined}
+              className="js-modal__title-wrap"
+            >
+              {renderedHeader}
+            </div>
             {!hideClose && (
               <button
                 type="button"
@@ -233,7 +355,7 @@ export function JsModal({
           </header>
         )}
 
-        <div className="js-modal__body">
+        <div className="js-modal__body" tabIndex={0}>
           {children != null
             ? children
             : DynamicComponent
@@ -258,4 +380,4 @@ export function JsModal({
       : teleportTo || document.body;
 
   return createPortal(modalNode, target);
-}
+});

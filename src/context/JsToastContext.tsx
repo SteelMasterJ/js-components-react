@@ -2,7 +2,7 @@ import {
   createContext,
   useContext,
   useMemo,
-  useRef,
+  useState,
   type ReactNode,
 } from "react";
 import {
@@ -23,13 +23,10 @@ export interface JsToastProviderProps {
  * Pair with `useToast()` and `<JsToast />` inside the provider.
  */
 export function JsToastProvider({ children }: JsToastProviderProps) {
-  const storeRef = useRef<JsToastStore | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = createToastStore();
-  }
+  const [store] = useState<JsToastStore>(() => createToastStore());
 
   return (
-    <JsToastStoreContext.Provider value={storeRef.current}>
+    <JsToastStoreContext.Provider value={store}>
       {children}
     </JsToastStoreContext.Provider>
   );

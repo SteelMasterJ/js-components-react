@@ -40,13 +40,16 @@ describe("Package Contract & Exports", () => {
     expect(lib.useJsConfig).toBeDefined();
     expect(lib.JsToastProvider).toBeDefined();
     expect(lib.useToast).toBeDefined();
+    expect(lib.JsPanelScrollContext).toBeDefined();
+    expect(lib.useJsPanelRefreshScroll).toBeDefined();
     expect(lib.toast).toBeDefined();
     expect(typeof lib.toast.success).toBe("function");
   });
 
   it("configures package.json exports and React peerDependencies cleanly", () => {
     expect(pkg.name).toBe("@steelmasterj/js-components-react");
-    expect(pkg.exports["."]).toBeDefined();
+    expect(pkg.exports["."].import.types).toBe("./dist/index.d.ts");
+    expect(pkg.exports["."].require.types).toBe("./dist/index.d.cts");
     expect(pkg.exports["./style.css"]).toBe("./dist/style.css");
     expect(pkg.exports["./styles/tokens.css"]).toBe("./dist/styles/tokens.css");
     expect(pkg.exports["./styles/base.css"]).toBe("./dist/styles/base.css");

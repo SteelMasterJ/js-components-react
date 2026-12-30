@@ -44,11 +44,11 @@ describe("Navigation & Menu Components (Batch 2B)", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("JsNavList renders headers, dividers, menu items, and emits onSelect", async () => {
+  it("JsNavList renders headers, dividers, menu items, omits role=menu for renderItem, and emits onSelect", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
 
-    render(
+    const { rerender } = render(
       <JsNavList
         menu
         ariaLabel="Workspace menu"
@@ -68,9 +68,19 @@ describe("Navigation & Menu Components (Batch 2B)", () => {
       expect.objectContaining({ label: "Settings" }),
       expect.anything()
     );
+
+    rerender(
+      <JsNavList
+        menu
+        ariaLabel="Custom list"
+        items={[{ label: "Custom" }]}
+        renderItem={({ item }) => <span>{item.label}</span>}
+      />
+    );
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("JsDrop toggles popover, selects items, and closes on Escape", async () => {
+  it("JsDrop toggles popover, supports Arrow/Escape keyboard nav, and selects items", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
 
@@ -86,9 +96,23 @@ describe("Navigation & Menu Components (Batch 2B)", () => {
     );
 
     const trigger = screen.getByRole("button", { name: /Options/ });
-    await user.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
 
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const duplicate = screen.getByRole("menuitem", { name: "Duplicate" });
+    const archive = screen.getByRole("menuitem", { name: "Archive" });
+    expect(document.activeElement).toBe(duplicate);
+
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(archive);
+
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(trigger);
+
+    await user.click(trigger);
     await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({ label: "Duplicate" }),

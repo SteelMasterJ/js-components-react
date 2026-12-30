@@ -107,9 +107,11 @@
 
 .js-form__field {
   min-width: 0;
+  grid-column: var(--js-form-span, 1 / -1);
 }
 
 .js-form__section-header {
+  margin: 0;
   font-size: var(--js-font-size-md);
   font-weight: 700;
   padding-bottom: var(--js-space-1);
@@ -130,7 +132,7 @@
   z-index: var(--js-z-sticky);
   padding: var(--js-space-2) var(--js-space-3);
   border-radius: var(--js-radius-md);
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: color-mix(in srgb, var(--js-color-surface) 92%, transparent);
   backdrop-filter: blur(6px);
   border: 1px solid var(--js-color-border);
 }
@@ -149,6 +151,8 @@
 
 /* Dark theme */
 .js-form--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   color: var(--js-color-text-inverse);
 }
 
@@ -162,7 +166,7 @@
 }
 
 .js-form--dark .js-form__actions--sticky {
-  background-color: rgba(37, 40, 44, 0.92);
+  background-color: color-mix(in srgb, var(--js-color-surface-dark) 92%, transparent);
   border-color: var(--js-color-divider-dark);
 }
 

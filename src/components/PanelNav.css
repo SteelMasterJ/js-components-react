@@ -95,16 +95,16 @@
 }
 
 .js-panel-nav__search-count--empty {
-  background-color: #fde8e8;
-  color: var(--js-color-danger);
+  background-color: var(--js-color-danger-soft);
+  color: var(--js-color-danger-text);
 }
 
 .js-panel-nav__search-clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
   border: 0;
   border-radius: var(--js-radius-sm);
   background: transparent;
@@ -273,6 +273,13 @@
   display: flex;
   justify-content: center;
   padding-top: var(--js-space-2);
+}
+
+@media (pointer: coarse) {
+  .js-panel-nav__search-clear {
+    min-width: var(--js-touch-min);
+    min-height: var(--js-touch-min);
+  }
 }
 
 @media (max-width: 768px) {

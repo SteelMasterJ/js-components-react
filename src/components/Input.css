@@ -98,7 +98,9 @@
 
 .js-input__box:focus-within {
   border-color: var(--js-color-focus);
-  box-shadow: 0 0 0 2px rgba(0, 95, 204, 0.2);
+  outline: var(--js-focus-ring);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--js-color-focus) 20%, transparent);
 }
 
 .js-input__control {
@@ -222,7 +224,7 @@
 }
 
 .js-input--invalid .js-input__box:focus-within {
-  box-shadow: 0 0 0 2px rgba(197, 34, 31, 0.22);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--js-color-danger) 22%, transparent);
 }
 
 .js-input--invalid .js-input__action {
@@ -264,6 +266,8 @@
 
 /* Dark theme */
 .js-input--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   color: var(--js-color-text-inverse);
 }
 
@@ -273,8 +277,23 @@
 
 .js-input--dark .js-input__box {
   background-color: var(--js-color-surface-dark);
-  border-color: var(--js-color-divider-dark);
+  border-color: var(--js-color-border-dark);
   color: var(--js-color-text-inverse);
+}
+
+.js-input--dark.js-input--disabled .js-input__box {
+  background-color: var(--js-color-disabled-dark-bg);
+  color: var(--js-color-disabled-dark-text);
+  border-color: var(--js-color-divider-dark);
+}
+
+.js-input--dark .js-input__error,
+.js-input--dark.js-input--invalid .js-input__action {
+  color: var(--js-color-danger-dark-text);
+}
+
+.js-input--dark.js-input--invalid .js-input__box {
+  border-color: var(--js-color-danger-border);
 }
 
 .js-input--dark.js-input--label-placeholder .js-input__label,
@@ -292,6 +311,7 @@
   top: calc(100% + 0.35rem);
   left: 0;
   z-index: var(--js-z-dropdown);
+  box-sizing: border-box;
   min-width: 100%;
   max-width: calc(100vw - 1.5rem);
   max-height: 16rem;
@@ -402,4 +422,18 @@
 .js-input__option-sub {
   font-size: var(--js-font-size-xs);
   opacity: 0.8;
+}
+
+@media (pointer: coarse) {
+  .js-input__option {
+    min-height: var(--js-touch-min);
+  }
+}
+
+@media (max-width: 480px) {
+  .js-input:not(.js-input--label-top) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--js-space-1);
+  }
 }

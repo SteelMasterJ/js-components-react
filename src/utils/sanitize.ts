@@ -33,3 +33,14 @@ export function isSafeUrl(url: unknown): boolean {
     return false;
   }
 }
+
+/**
+ * Validates and escapes a URL for safe use inside CSS `url("...")`.
+ */
+export function sanitizeCssUrl(url: unknown): string | undefined {
+  if (typeof url !== "string") return undefined;
+  const trimmed = url.trim();
+  if (!isSafeUrl(trimmed)) return undefined;
+  const escaped = trimmed.replace(/[\\"'\n\r\f]/g, "\\$&");
+  return `url("${escaped}")`;
+}

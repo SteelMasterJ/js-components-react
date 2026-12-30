@@ -12,6 +12,7 @@ export function JsNavItemTags({ item, className = "" }: JsNavItemTagsProps) {
     return (
       <JsMarkdown
         parse={true}
+        allowLinks={false}
         textTestId={item.dataTestId ? `${item.dataTestId}:tags` : ""}
         val={item.tags}
         className={["js-nav-item-tags", "js-nav-item-tags--md", className]
@@ -23,16 +24,15 @@ export function JsNavItemTags({ item, className = "" }: JsNavItemTagsProps) {
 
   if (Array.isArray(item.tags) && item.tags.length > 0) {
     return (
-      <ul
+      <span
         className={["js-nav-item-tags", className].filter(Boolean).join(" ")}
-        aria-label="Tags"
       >
         {item.tags.map((tag, i) => (
-          <li key={i} className="js-nav-item-tags__item">
+          <span key={i} className="js-nav-item-tags__item">
             <span className="js-tag">{tag}</span>
-          </li>
+          </span>
         ))}
-      </ul>
+      </span>
     );
   }
 

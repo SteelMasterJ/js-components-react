@@ -45,5 +45,7 @@ export const BUILTIN_ICONS: Record<string, string> = {
 
 export function getBuiltinIconPath(name: string | undefined | null): string | null {
   if (!name || typeof name !== "string") return null;
-  return BUILTIN_ICONS[name] ?? null;
+  return Object.prototype.hasOwnProperty.call(BUILTIN_ICONS, name)
+    ? BUILTIN_ICONS[name]
+    : null;
 }

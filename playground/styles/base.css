@@ -37,9 +37,10 @@ body {
 .site-header__inner {
   min-height: var(--site-header-height);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--js-space-3);
+  gap: var(--js-space-2) var(--js-space-3);
   padding-block: var(--js-space-2);
 }
 
@@ -102,10 +103,13 @@ body {
   color: var(--js-color-text);
 }
 
-.site-footer__links {
+.site-footer__links-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--js-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .site-main {
@@ -120,7 +124,7 @@ body {
 }
 
 .skip-link {
-  position: absolute;
+  position: fixed;
   inset-block-start: -100%;
   inset-inline-start: var(--js-space-4);
   z-index: calc(var(--js-z-toast) + 1);
@@ -132,6 +136,7 @@ body {
   text-decoration: none;
 }
 
+.skip-link:focus,
 .skip-link:focus-visible {
   inset-block-start: var(--js-space-4);
   outline: var(--js-focus-ring);
@@ -281,11 +286,14 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.35rem 0.75rem;
   border-radius: var(--js-radius-pill);
   background: var(--js-color-surface);
   border: 1px solid var(--js-color-border);
   font-size: var(--js-font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .pg-hint {
@@ -295,6 +303,8 @@ svg {
 }
 
 .pg-dark-strip {
+  min-width: 0;
+  max-width: 100%;
   margin-top: 0.75rem;
   padding: 0.75rem;
   border-radius: var(--js-radius-md);
@@ -384,34 +394,4 @@ svg {
 .pg-field input:focus-visible {
   outline: var(--js-focus-ring);
   outline-offset: 1px;
-}
-
-.pg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--js-touch-min);
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--js-color-border-strong);
-  border-radius: var(--js-radius-md);
-  background: var(--js-color-surface);
-  color: var(--js-color-text);
-  font: inherit;
-  font-size: var(--js-font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pg-btn:hover {
-  background: var(--js-color-surface-hover);
-}
-
-.pg-btn--primary {
-  background: var(--js-color-primary);
-  border-color: var(--js-color-primary);
-  color: var(--js-color-primary-text);
-}
-
-.pg-btn--primary:hover {
-  background: var(--js-color-primary-hover);
 }

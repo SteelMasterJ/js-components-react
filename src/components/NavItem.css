@@ -64,13 +64,15 @@
   content: attr(data-tip);
   position: absolute;
   z-index: var(--js-z-tooltip);
+  max-width: min(16rem, calc(100vw - 1rem));
   padding: 0.25rem 0.5rem;
   border-radius: var(--js-radius-sm);
   background-color: var(--js-color-surface-dark);
   color: var(--js-color-text-inverse);
   font-size: var(--js-font-size-xs);
   font-weight: 500;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -206,7 +208,7 @@
 .js-nav-item--thumb .js-nav-item__labels {
   width: 100%;
   padding: var(--js-space-2);
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: color-mix(in srgb, var(--js-color-surface) 92%, transparent);
   color: var(--js-color-text);
 }
 
@@ -282,7 +284,7 @@
 
 .js-nav-item--lightblue .js-nav-item__trigger:hover,
 .js-nav-item--lightblue .js-nav-item__trigger--active {
-  background-color: #cfe8f3;
+  background-color: var(--js-color-primary-soft-hover);
 }
 
 .js-nav-item--blue .js-nav-item__trigger {
@@ -312,7 +314,7 @@
 
 .js-nav-item--darkblue .js-nav-item__trigger:hover,
 .js-nav-item--darkblue .js-nav-item__trigger--active {
-  background-color: #0e3b4e;
+  background-color: var(--js-color-primary-deep);
 }
 
 .js-nav-item--darkblue-text .js-nav-item__trigger {
@@ -366,13 +368,13 @@
 }
 
 .js-nav-item--lightorange .js-nav-item__trigger {
-  background-color: #fff2e6;
+  background-color: var(--js-color-orange-soft);
   color: var(--js-color-orange-hover);
 }
 
 .js-nav-item--lightorange .js-nav-item__trigger:hover,
 .js-nav-item--lightorange .js-nav-item__trigger--active {
-  background-color: #ffe0c4;
+  background-color: var(--js-color-orange-soft-hover);
 }
 
 .js-nav-item--purple .js-nav-item__trigger {
@@ -447,6 +449,7 @@
   top: calc(100% + 0.35rem);
   left: 0;
   z-index: var(--js-z-dropdown);
+  box-sizing: border-box;
   min-width: 12rem;
   max-width: calc(100vw - 1.5rem);
   padding: var(--js-space-2);
@@ -503,6 +506,8 @@
 }
 
 .js-nav-item__drop--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   background-color: var(--js-color-surface-dark);
   color: var(--js-color-text-inverse);
   border: 1px solid var(--js-color-divider-dark);
@@ -542,6 +547,13 @@
   border-top: 1px solid currentColor;
   opacity: 0.18;
   margin: 0.35rem 0;
+}
+
+@media (pointer: coarse) {
+  .js-nav-item--xs .js-nav-item__trigger,
+  .js-nav-item--sm .js-nav-item__trigger {
+    min-height: var(--js-touch-min);
+  }
 }
 
 @media (max-width: 640px) {

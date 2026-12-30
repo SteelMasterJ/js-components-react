@@ -12,23 +12,29 @@ export function SiteFooter() {
           </span>
         </div>
         <nav aria-label="Footer navigation" className="site-footer__links">
-          <JsNavItem
-            size="xs"
-            theme="light"
-            item={{
-              label: "All-in-One Playground",
-              icon: "table-cells",
-              link: "/",
-            }}
-          />
-          <JsNavItem
-            size="xs"
-            theme="light"
-            item={{
-              label: "GitHub Repository",
-              linkExt: "https://github.com/SteelMasterJ/js-components-react",
-            }}
-          />
+          <ul className="site-footer__links-list">
+            <li>
+              <JsNavItem
+                size="xs"
+                theme="light"
+                item={{
+                  label: "All-in-One Playground",
+                  icon: "table-cells",
+                  link: "/",
+                }}
+              />
+            </li>
+            <li>
+              <JsNavItem
+                size="xs"
+                theme="light"
+                item={{
+                  label: "GitHub Repository",
+                  linkExt: "https://github.com/SteelMasterJ/js-components-react",
+                }}
+              />
+            </li>
+          </ul>
         </nav>
       </div>
     </footer>

@@ -10,17 +10,19 @@ export default defineConfig(({ command, mode }) => {
   const isLibBuild = command === "build" && mode !== "playground";
   const isPlaygroundBuild = command === "build" && mode === "playground";
 
-  const alias: Record<string, string> = isLibBuild
-    ? {
-        "@": resolve(__dirname, "src"),
-      }
-    : {
-        "@": resolve(__dirname, "src"),
-        "@steelmasterj/js-components-react": resolve(
-          __dirname,
-          "src/index.ts"
-        ),
-      };
+  const alias = isLibBuild
+    ? [{ find: "@", replacement: resolve(__dirname, "src") }]
+    : [
+        { find: "@", replacement: resolve(__dirname, "src") },
+        {
+          find: "@steelmasterj/js-components-react/style.css",
+          replacement: resolve(__dirname, "src/styles/index.css"),
+        },
+        {
+          find: "@steelmasterj/js-components-react",
+          replacement: resolve(__dirname, "src/index.ts"),
+        },
+      ];
 
   return {
     plugins: [

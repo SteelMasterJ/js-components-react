@@ -19,6 +19,16 @@
   color: var(--js-color-text);
 }
 
+.js-input-radio__legend--wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.js-input-radio__selected-label {
+  font-weight: 500;
+  color: var(--js-color-text-muted);
+}
+
 .js-input-radio__list {
   display: flex;
   flex-wrap: wrap;
@@ -42,10 +52,16 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
   min-height: 1.75rem;
   font-size: var(--js-font-size-sm);
   font-weight: 500;
   cursor: pointer;
+}
+
+.js-input-radio__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .js-input-radio__option--disabled {
@@ -130,17 +146,61 @@
 }
 
 /* Dark theme */
-.js-input-radio--dark,
+.js-input-radio--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
+  color: var(--js-color-text-inverse);
+}
+
 .js-input-radio--dark .js-input-radio__legend {
   color: var(--js-color-text-inverse);
 }
 
+.js-input-radio--dark .js-input-radio__selected-label,
+.js-input-radio--dark .js-input-radio__hint {
+  color: var(--js-color-text-inverse-muted);
+}
+
 .js-input-radio--dark .js-input-radio__list:not(.js-input-radio__list--dots) {
   background-color: var(--js-color-surface-dark);
-  border-color: var(--js-color-divider-dark);
+  border-color: var(--js-color-border-dark);
   color: var(--js-color-text-inverse);
 }
 
-.js-input-radio--dark .js-input-radio__hint {
-  color: var(--js-color-text-inverse-muted);
+.js-input-radio--dark.js-input-radio--disabled .js-input-radio__list:not(.js-input-radio__list--dots) {
+  background-color: var(--js-color-disabled-dark-bg);
+  color: var(--js-color-disabled-dark-text);
+  border-color: var(--js-color-divider-dark);
+}
+
+.js-input-radio--dark .js-input-radio__error {
+  color: var(--js-color-danger-dark-text);
+}
+
+.js-input-radio--dark.js-input-radio--invalid .js-input-radio__list {
+  border-color: var(--js-color-danger-border);
+}
+
+.js-input-radio--dark .js-input-radio__native--dot:checked {
+  border-color: var(--js-color-text-inverse);
+  box-shadow: 0 0 0 2px var(--js-color-surface-dark),
+    0 0 0 4px var(--js-color-focus-dark);
+}
+
+@media (forced-colors: active) {
+  .js-input-radio__native--dot:checked {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (pointer: coarse) {
+  .js-input-radio__option {
+    min-height: var(--js-touch-min);
+  }
+
+  .js-input-radio__native--dot {
+    width: var(--js-touch-min);
+    height: var(--js-touch-min);
+  }
 }

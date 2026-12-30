@@ -4,10 +4,12 @@ import {
   type ChangeEvent as ReactChangeEvent,
   type CSSProperties,
   type FocusEvent as ReactFocusEvent,
+  type InputHTMLAttributes,
 } from "react";
 import { renderIconProp } from "./Icon";
 import { JsMarkdown } from "./Markdown";
 import { useControllableState } from "../hooks/useControllableState";
+import { sanitizeCssUrl } from "../utils/sanitize";
 import type {
   JsControlSize,
   JsIconProp,
@@ -19,7 +21,12 @@ import "./InputRadio.css";
 
 export type JsRadioValue = string | number | boolean;
 
-export interface JsInputRadioProps {
+type NativeRadioPassthrough = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "size" | "value" | "defaultValue" | "onChange" | "onBlur" | "type"
+>;
+
+export interface JsInputRadioProps extends NativeRadioPassthrough {
   uid?: number | string;
   value?: JsRadioValue;
   defaultValue?: JsRadioValue;
@@ -68,6 +75,11 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
       theme = "light",
       parseMarkdown = "",
       className = "",
+      style,
+      uid: _uid,
+      "aria-describedby": userDescribedBy,
+      "aria-invalid": userAriaInvalid,
+      ...restInputAttrs
     },
     ref
   ) {
@@ -85,7 +97,12 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
     const resolvedName = name || baseId;
 
     const isInvalid = Boolean(invalid || error);
-    const describedBy = error ? errorId : hint || tip ? hintId : "";
+    const internalDescribedBy = error ? errorId : hint || tip ? hintId : "";
+    const mergedDescribedBy =
+      [internalDescribedBy, userDescribedBy].filter(Boolean).join(" ") ||
+      undefined;
+    const resolvedAriaInvalid =
+      userAriaInvalid ?? (isInvalid ? "true" : undefined);
 
     const shouldParseLabel =
       typeof parseMarkdown === "boolean"
@@ -93,30 +110,36 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
         : String(parseMarkdown || "") === "*" ||
           String(parseMarkdown || "").includes("label");
 
+    const selectedOption = items.find((r) => r.value === currentValue) || null;
+
     const dotStyle = (radio: JsRadioOption): CSSProperties | undefined => {
       if (!dots) return undefined;
-      const style: CSSProperties = {};
-      if (radio.color) style.backgroundColor = radio.color;
-      if (radio.img) style.backgroundImage = `url("${radio.img}")`;
-      return style;
+      const dotCss: CSSProperties = {};
+      if (radio.color) dotCss.backgroundColor = radio.color;
+      const safeImg = sanitizeCssUrl(radio.img);
+      if (safeImg) dotCss.backgroundImage = safeImg;
+      return dotCss;
     };
 
     return (
       <fieldset
         id={fieldId}
+        role="radiogroup"
         disabled={disabled}
-        aria-invalid={isInvalid ? "true" : undefined}
-        aria-describedby={describedBy || undefined}
+        aria-invalid={resolvedAriaInvalid}
+        aria-describedby={mergedDescribedBy}
         className={[
           "js-input-radio",
           `js-input-radio--${size}`,
-          `js-input-radio--${disabled ? "disabled" : theme}`,
+          `js-input-radio--${theme}`,
+          disabled ? "js-input-radio--disabled" : "",
           isInvalid ? "js-input-radio--invalid" : "",
           dots ? "js-input-radio--dots" : "",
           className,
         ]
           .filter(Boolean)
           .join(" ")}
+        style={style}
       >
         {label && (
           <legend
@@ -128,6 +151,11 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
               .join(" ")}
           >
             <JsMarkdown parse={shouldParseLabel} val={label} />
+            {dots && selectedOption && (
+              <span className="js-input-radio__selected-label">
+                : {selectedOption.label}
+              </span>
+            )}
           </legend>
         )}
 
@@ -157,6 +185,7 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
                 title={dots ? radio.label : undefined}
               >
                 <input
+                  {...restInputAttrs}
                   ref={i === 0 ? ref : undefined}
                   type="radio"
                   className={[

@@ -1,4 +1,5 @@
 import {
+  forwardRef,
   useCallback,
   useEffect,
   useMemo,
@@ -7,6 +8,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type FocusEvent as ReactFocusEvent,
+  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -14,6 +16,8 @@ import { createPortal } from "react-dom";
 import { JsAlert } from "./Alert";
 import { JsNavItem } from "./NavItem";
 import { useJsToastStore } from "../context/JsToastContext";
+import { useIsomorphicLayoutEffect } from "../hooks/useIsomorphicLayoutEffect";
+import { createUid } from "../utils/uid";
 import type {
   JsAlertType,
   JsAlertVariant,
@@ -33,10 +37,12 @@ interface TimerRecord {
   startedAt: number;
   remaining: number;
   total: number;
-  paused: boolean;
+  hovered: boolean;
+  focused: boolean;
 }
 
-export interface JsToastProps {
+export interface JsToastProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title"> {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   items?: JsToastItem[] | null;
@@ -71,37 +77,53 @@ export interface JsToastProps {
   children?: ReactNode | ((ctx: { item: JsToastItem; dismiss: () => void }) => ReactNode);
 }
 
-export function JsToast({
-  open,
-  onOpenChange,
-  items = null,
-  onItemsChange,
-  onDismiss,
-  onAction,
-  type = "info",
-  title = "",
-  message = "",
-  variant = "soft",
-  icon = "",
-  hideIcon = false,
-  actionLabel = "",
-  parseMarkdown = "",
-  position = "bottom-center",
-  duration = 5000,
-  autoDismiss = true,
-  dismissible = true,
-  pauseOnHover = true,
-  showProgress = true,
-  maxVisible = 5,
-  theme = "light",
-  ariaLabel = "Notifications",
-  closeLabel = "Dismiss notification",
-  teleportTo = "body",
-  disableTeleport = false,
-  renderActions,
-  className = "",
-  children,
-}: JsToastProps) {
+const fallbackItemIdMap = new WeakMap<JsToastItem, string>();
+
+function getStableToastId(item: JsToastItem): string {
+  if (item.id) return item.id;
+  let assigned = fallbackItemIdMap.get(item);
+  if (!assigned) {
+    assigned = createUid("js-toast-item");
+    fallbackItemIdMap.set(item, assigned);
+  }
+  return assigned;
+}
+
+export const JsToast = forwardRef<HTMLDivElement, JsToastProps>(function JsToast(
+  {
+    open,
+    onOpenChange,
+    items = null,
+    onItemsChange,
+    onDismiss,
+    onAction,
+    type = "info",
+    title = "",
+    message = "",
+    variant = "soft",
+    icon = "",
+    hideIcon = false,
+    actionLabel = "",
+    parseMarkdown = "",
+    position = "bottom-center",
+    duration = 5000,
+    autoDismiss = true,
+    dismissible = true,
+    pauseOnHover = true,
+    showProgress = true,
+    maxVisible = 5,
+    theme = "light",
+    ariaLabel = "Notifications",
+    closeLabel = "Dismiss notification",
+    teleportTo = "body",
+    disableTeleport = false,
+    renderActions,
+    className = "",
+    children,
+    ...rest
+  },
+  ref
+) {
   const store = useJsToastStore();
   const storeItems = useSyncExternalStore(
     store.subscribe,
@@ -133,9 +155,9 @@ export function JsToast({
       ];
     }
     if (Array.isArray(items)) {
-      return items.map((item, idx) => ({
+      return items.map((item) => ({
         ...item,
-        id: item.id || `js-toast-item-${idx}`,
+        id: getStableToastId(item),
       }));
     }
     return [...storeItems];
@@ -196,9 +218,7 @@ export function JsToast({
       }
       if (Array.isArray(items)) {
         onItemsChange?.(
-          items.filter(
-            (it, idx) => (it.id || `js-toast-item-${idx}`) !== item.id
-          )
+          items.filter((it) => getStableToastId(it) !== item.id)
         );
         return;
       }
@@ -208,21 +228,25 @@ export function JsToast({
   );
 
   const dismissRef = useRef(dismissToast);
-  dismissRef.current = dismissToast;
+  useIsomorphicLayoutEffect(() => {
+    dismissRef.current = dismissToast;
+  }, [dismissToast]);
 
   const startTimer = useCallback((item: JsToastItem, ms: number) => {
     if (typeof window === "undefined" || ms <= 0) return;
-    const timeoutId = window.setTimeout(() => {
-      dismissRef.current(item);
-    }, ms);
-    timersRef.current.set(item.id, {
+    const record: TimerRecord = {
       item,
-      timeoutId,
+      timeoutId: null,
       startedAt: Date.now(),
       remaining: ms,
       total: ms,
-      paused: false,
-    });
+      hovered: false,
+      focused: false,
+    };
+    record.timeoutId = window.setTimeout(() => {
+      dismissRef.current(record.item);
+    }, ms);
+    timersRef.current.set(item.id, record);
   }, []);
 
   useEffect(() => {
@@ -238,14 +262,33 @@ export function JsToast({
 
     for (const item of visibleToasts) {
       const ms = effectiveDuration(item);
+      const existing = timers.get(item.id);
       if (ms <= 0) {
-        if (timers.has(item.id)) {
+        if (existing) {
           clearTimer(item.id);
         }
         continue;
       }
-      if (!timers.has(item.id)) {
+      if (!existing) {
         startTimer(item, ms);
+      } else {
+        existing.item = item;
+        if (existing.total !== ms) {
+          const wasHovered = existing.hovered;
+          const wasFocused = existing.focused;
+          clearTimer(item.id);
+          startTimer(item, ms);
+          const next = timers.get(item.id);
+          if (next && (wasHovered || wasFocused)) {
+            next.hovered = wasHovered;
+            next.focused = wasFocused;
+            if (next.timeoutId !== null) {
+              window.clearTimeout(next.timeoutId);
+              next.timeoutId = null;
+            }
+            setPausedIds((prev) => ({ ...prev, [item.id]: true }));
+          }
+        }
       }
     }
   }, [visibleToasts, effectiveDuration, clearTimer, startTimer]);
@@ -263,39 +306,42 @@ export function JsToast({
     };
   }, []);
 
-  const pauseTimer = (item: JsToastItem) => {
+  const setPauseReason = (
+    item: JsToastItem,
+    reason: "hovered" | "focused",
+    active: boolean
+  ) => {
     const entry = timersRef.current.get(item.id);
-    if (!entry || entry.paused) return;
-    if (entry.timeoutId !== null && typeof window !== "undefined") {
-      window.clearTimeout(entry.timeoutId);
-    }
-    const elapsed = Date.now() - entry.startedAt;
-    entry.remaining = Math.max(0, entry.remaining - elapsed);
-    entry.timeoutId = null;
-    entry.paused = true;
-    setPausedIds((prev) => ({ ...prev, [item.id]: true }));
-  };
+    if (!entry) return;
+    const wasPaused = entry.hovered || entry.focused;
+    entry[reason] = active;
+    const isNowPaused = entry.hovered || entry.focused;
 
-  const resumeTimer = (item: JsToastItem) => {
-    const entry = timersRef.current.get(item.id);
-    if (!entry || !entry.paused) return;
-    entry.paused = false;
-    setPausedIds((prev) => {
-      if (!prev[item.id]) return prev;
-      const copy = { ...prev };
-      delete copy[item.id];
-      return copy;
-    });
-
-    if (entry.remaining <= 0) {
-      dismissToast(item);
-      return;
-    }
-    if (typeof window !== "undefined") {
-      entry.startedAt = Date.now();
-      entry.timeoutId = window.setTimeout(() => {
-        dismissRef.current(item);
-      }, entry.remaining);
+    if (!wasPaused && isNowPaused) {
+      if (entry.timeoutId !== null && typeof window !== "undefined") {
+        window.clearTimeout(entry.timeoutId);
+      }
+      const elapsed = Date.now() - entry.startedAt;
+      entry.remaining = Math.max(0, entry.remaining - elapsed);
+      entry.timeoutId = null;
+      setPausedIds((prev) => ({ ...prev, [item.id]: true }));
+    } else if (wasPaused && !isNowPaused) {
+      setPausedIds((prev) => {
+        if (!prev[item.id]) return prev;
+        const copy = { ...prev };
+        delete copy[item.id];
+        return copy;
+      });
+      if (entry.remaining <= 0) {
+        dismissToast(entry.item);
+        return;
+      }
+      if (typeof window !== "undefined") {
+        entry.startedAt = Date.now();
+        entry.timeoutId = window.setTimeout(() => {
+          dismissRef.current(entry.item);
+        }, entry.remaining);
+      }
     }
   };
 
@@ -308,7 +354,7 @@ export function JsToast({
     if (current && next instanceof Node && current.contains(next)) {
       return;
     }
-    resumeTimer(item);
+    setPauseReason(item, "focused", false);
   };
 
   const handleKeyDown = (
@@ -337,17 +383,22 @@ export function JsToast({
     onAction?.(item);
   };
 
-  if (visibleToasts.length === 0) return null;
-
   const regionNode = (
     <div
-      className={["js-toast-region", `js-toast-region--${position}`, className]
+      {...rest}
+      ref={ref}
+      className={[
+        "js-toast-region",
+        `js-toast-region--${position}`,
+        visibleToasts.length === 0 ? "js-toast-region--empty" : "",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
       role="region"
       aria-label={ariaLabel}
     >
-      <div className="js-toast-stack">
+      <div className="js-toast-stack" aria-live="polite" aria-atomic="false">
         {visibleToasts.map((item) => {
           const ms = effectiveDuration(item);
           const itemDismiss = () => dismissToast(item);
@@ -355,6 +406,9 @@ export function JsToast({
             item.dismissible !== undefined
               ? Boolean(item.dismissible)
               : dismissible;
+          const resolvedType = item.type || "info";
+          const resolvedVariant = item.variant || variant;
+          const resolvedTheme = item.theme || theme;
 
           const renderedContent =
             isSingleMode && children != null
@@ -382,26 +436,29 @@ export function JsToast({
               key={item.id}
               className={[
                 "js-toast-item",
+                `js-toast-item--${resolvedType}`,
+                `js-toast-item--${resolvedVariant}`,
+                `js-toast-item--${resolvedTheme}`,
                 pausedIds[item.id] ? "js-toast-item--paused" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
               onMouseEnter={() => {
-                if (pauseOnHover) pauseTimer(item);
+                if (pauseOnHover) setPauseReason(item, "hovered", true);
               }}
               onMouseLeave={() => {
-                if (pauseOnHover) resumeTimer(item);
+                if (pauseOnHover) setPauseReason(item, "hovered", false);
               }}
-              onFocus={() => pauseTimer(item)}
+              onFocus={() => setPauseReason(item, "focused", true)}
               onBlur={(e) => handleFocusOut(item, e)}
               onKeyDown={(e) => handleKeyDown(item, e)}
             >
               <JsAlert
                 className="js-toast-alert"
                 open={true}
-                type={item.type || "info"}
-                variant={item.variant || variant}
-                theme={item.theme || theme}
+                type={resolvedType}
+                variant={resolvedVariant}
+                theme={resolvedTheme}
                 title={item.title || ""}
                 message={item.message || ""}
                 icon={item.icon ?? ""}
@@ -443,4 +500,4 @@ export function JsToast({
       : teleportTo || document.body;
 
   return createPortal(regionNode, target);
-}
+});

@@ -1,10 +1,13 @@
 import {
+  forwardRef,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
   type ComponentType,
+  type FocusEvent as ReactFocusEvent,
+  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -13,8 +16,10 @@ import { JsIcon, renderIconProp } from "./Icon";
 import { JsNavList } from "./NavList";
 import { JsTabs } from "./Tabs";
 import { useControllableState } from "../hooks/useControllableState";
+import { useIsomorphicLayoutEffect } from "../hooks/useIsomorphicLayoutEffect";
 import { computeDropdownPlacement } from "../utils/position";
 import type {
+  JsDropSize,
   JsIconProp,
   JsLinkComponent,
   JsNavItemData,
@@ -25,7 +30,17 @@ import type {
 } from "../types";
 import "./Drop.css";
 
-export interface JsDropProps {
+function getEnabledMenuItems(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'
+    )
+  );
+}
+
+export interface JsDropProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onSelect"> {
   items?: JsNavItemData[];
   component?: ComponentType<Record<string, unknown>> | null;
   componentProps?: Record<string, unknown>;
@@ -41,7 +56,7 @@ export interface JsDropProps {
   right?: boolean;
   tabs?: boolean;
   tabSelected?: number;
-  size?: "auto" | "sm" | "md" | "lg";
+  size?: JsDropSize;
   theme?: JsTheme;
   parseMarkdown?: JsParseMarkdown;
   closeOnSelect?: boolean;
@@ -56,32 +71,38 @@ export interface JsDropProps {
   className?: string;
 }
 
-export function JsDrop({
-  items = [],
-  component: DynamicComponent = null,
-  componentProps,
-  triggerLabel = "",
-  triggerIcon = "",
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  onOpen,
-  onClose,
-  onSelect,
-  onTabChange,
-  right = false,
-  tabs = false,
-  tabSelected = 0,
-  size = "auto",
-  theme = "dark",
-  parseMarkdown = "",
-  closeOnSelect = true,
-  ariaLabel = "Dropdown menu",
-  linkComponent,
-  renderTrigger,
-  children,
-  className = "",
-}: JsDropProps) {
+export const JsDrop = forwardRef<HTMLDivElement, JsDropProps>(function JsDrop(
+  {
+    items = [],
+    component: DynamicComponent = null,
+    componentProps,
+    triggerLabel = "",
+    triggerIcon = "",
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    onOpen,
+    onClose,
+    onSelect,
+    onTabChange,
+    right = false,
+    tabs = false,
+    tabSelected = 0,
+    size = "auto",
+    theme = "dark",
+    parseMarkdown = "",
+    closeOnSelect = true,
+    ariaLabel = "Dropdown menu",
+    linkComponent,
+    renderTrigger,
+    children,
+    className = "",
+    onKeyDown,
+    onBlur,
+    ...rest
+  },
+  forwardedRef
+) {
   const [isOpen, setIsOpen] = useControllableState<boolean>({
     value: openProp,
     defaultValue: defaultOpen,
@@ -95,10 +116,33 @@ export function JsDrop({
   const triggerWrapRef = useRef<HTMLDivElement | null>(null);
   const triggerBtnRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const pendingFocusEdgeRef = useRef<"first" | "last" | null>(null);
 
   const [activeTab, setActiveTab] = useState<number | string>(tabSelected);
   const [panelOpenAbove, setPanelOpenAbove] = useState(false);
   const [panelAlignRight, setPanelAlignRight] = useState(Boolean(right));
+  const [panelShiftX, setPanelShiftX] = useState(0);
+
+  const isOpenRef = useRef(isOpen);
+  const onOpenRef = useRef(onOpen);
+  const onCloseRef = useRef(onClose);
+  useIsomorphicLayoutEffect(() => {
+    isOpenRef.current = isOpen;
+    onOpenRef.current = onOpen;
+    onCloseRef.current = onClose;
+  }, [isOpen, onOpen, onClose]);
+
+  const setCombinedRootRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      rootRef.current = el;
+      if (typeof forwardedRef === "function") {
+        forwardedRef(el);
+      } else if (forwardedRef) {
+        forwardedRef.current = el;
+      }
+    },
+    [forwardedRef]
+  );
 
   useEffect(() => {
     setActiveTab(tabSelected);
@@ -107,36 +151,54 @@ export function JsDrop({
   useEffect(() => {
     if (!isOpen) {
       setPanelAlignRight(Boolean(right));
+      setPanelShiftX(0);
     }
   }, [right, isOpen]);
 
   const hasTrigger = Boolean(triggerLabel || renderTrigger);
   const panelVisible = hasTrigger ? isOpen : true;
 
+  const hasNonMenuWidgets = items.some((item) =>
+    Boolean((item.split && Array.isArray(item.items)) || item.component)
+  );
+  const isMenuPanel = Boolean(
+    children == null &&
+      !DynamicComponent &&
+      !tabs &&
+      items.length > 0 &&
+      !hasNonMenuWidgets
+  );
+
   const updatePlacement = useCallback(() => {
-    if (!hasTrigger || !isOpen) return;
-    const { openAbove, alignRight } = computeDropdownPlacement(
+    if (!hasTrigger || !isOpenRef.current) return;
+    const { openAbove, alignRight, shiftX } = computeDropdownPlacement(
       triggerWrapRef.current,
       panelRef.current,
       { preferRight: Boolean(right) }
     );
     setPanelOpenAbove(openAbove);
     setPanelAlignRight(alignRight);
-  }, [hasTrigger, isOpen, right]);
+    setPanelShiftX(shiftX);
+  }, [hasTrigger, right]);
 
-  const openPanel = useCallback(() => {
-    if (isOpen) return;
-    setPanelOpenAbove(false);
-    setPanelAlignRight(Boolean(right));
-    setIsOpen(true);
-    onOpen?.();
-  }, [isOpen, right, setIsOpen, onOpen]);
+  const openPanel = useCallback(
+    (focusEdge: "first" | "last" | null = null) => {
+      if (isOpenRef.current) return;
+      pendingFocusEdgeRef.current = focusEdge;
+      setPanelOpenAbove(false);
+      setPanelAlignRight(Boolean(right));
+      setPanelShiftX(0);
+      setIsOpen(true);
+      onOpenRef.current?.();
+    },
+    [right, setIsOpen]
+  );
 
   const closePanel = useCallback(
     ({ restoreFocus = false }: { restoreFocus?: boolean } = {}) => {
-      if (!isOpen) return;
+      if (!isOpenRef.current) return;
       setIsOpen(false);
-      onClose?.();
+      onCloseRef.current?.();
       if (restoreFocus) {
         const btn =
           triggerBtnRef.current ||
@@ -146,20 +208,31 @@ export function JsDrop({
         btn?.focus();
       }
     },
-    [isOpen, setIsOpen, onClose]
+    [setIsOpen]
   );
 
   const toggle = useCallback(() => {
-    if (isOpen) {
+    if (isOpenRef.current) {
       closePanel();
     } else {
-      openPanel();
+      openPanel(null);
     }
-  }, [isOpen, closePanel, openPanel]);
+  }, [closePanel, openPanel]);
+
+  useEffect(() => {
+    if (!isOpen || !pendingFocusEdgeRef.current) return;
+    const edge = pendingFocusEdgeRef.current;
+    pendingFocusEdgeRef.current = null;
+    const menuItems = getEnabledMenuItems(panelRef.current);
+    if (menuItems.length > 0) {
+      (edge === "last" ? menuItems[menuItems.length - 1] : menuItems[0]).focus();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!hasTrigger || !isOpen || typeof window === "undefined") {
       setPanelOpenAbove(false);
+      setPanelShiftX(0);
       return;
     }
 
@@ -190,10 +263,46 @@ export function JsDrop({
     };
   }, [hasTrigger, isOpen, activeTab, updatePlacement, closePanel]);
 
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (!isMenuPanel) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (!isOpenRef.current) {
+        openPanel("first");
+      } else {
+        const menuItems = getEnabledMenuItems(panelRef.current);
+        menuItems[0]?.focus();
+      }
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!isOpenRef.current) {
+        openPanel("last");
+      } else {
+        const menuItems = getEnabledMenuItems(panelRef.current);
+        menuItems[menuItems.length - 1]?.focus();
+      }
+    }
+  };
+
   const handleKeydown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) return;
     if (event.key === "Escape" && hasTrigger && isOpen) {
       event.stopPropagation();
       closePanel({ restoreFocus: true });
+    }
+  };
+
+  const handleBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
+    onBlur?.(event);
+    if (!hasTrigger || !isOpen) return;
+    const next = event.relatedTarget;
+    if (
+      rootRef.current &&
+      next instanceof Node &&
+      !rootRef.current.contains(next)
+    ) {
+      closePanel();
     }
   };
 
@@ -213,7 +322,8 @@ export function JsDrop({
 
   return (
     <div
-      ref={rootRef}
+      {...rest}
+      ref={setCombinedRootRef}
       className={[
         "js-drop",
         hasTrigger ? "js-drop--triggered" : "",
@@ -222,6 +332,7 @@ export function JsDrop({
         .filter(Boolean)
         .join(" ")}
       onKeyDown={handleKeydown}
+      onBlur={handleBlur}
     >
       {hasTrigger && (
         <div ref={triggerWrapRef} className="js-drop__trigger-wrap">
@@ -233,9 +344,10 @@ export function JsDrop({
               type="button"
               className="js-drop__trigger"
               aria-expanded={isOpen}
-              aria-haspopup="true"
+              aria-haspopup={isMenuPanel ? "menu" : undefined}
               aria-controls={panelId}
               onClick={toggle}
+              onKeyDown={handleTriggerKeyDown}
             >
               {renderIconProp(triggerIcon)}
               <span>{triggerLabel}</span>
@@ -267,8 +379,13 @@ export function JsDrop({
           ]
             .filter(Boolean)
             .join(" ")}
-          role={hasTrigger ? "region" : undefined}
-          aria-label={ariaLabel}
+          style={
+            hasTrigger && panelShiftX
+              ? { transform: `translateX(${panelShiftX}px)` }
+              : undefined
+          }
+          role={hasTrigger && !isMenuPanel ? "region" : undefined}
+          aria-label={hasTrigger && !isMenuPanel ? ariaLabel : undefined}
         >
           {renderedChildren != null ? (
             renderedChildren
@@ -281,7 +398,7 @@ export function JsDrop({
               items={items as unknown as JsTabItem[]}
               theme={theme}
               size="sm"
-              parseMarkdown={Boolean(parseMarkdown)}
+              parseMarkdown={parseMarkdown}
               ariaLabel={ariaLabel}
               onTabChange={(detail) => onTabChange?.(detail)}
               renderPanel={({ item: tab }) => (
@@ -301,6 +418,7 @@ export function JsDrop({
               items={items}
               parseMarkdown={parseMarkdown}
               menu={true}
+              ariaLabel={ariaLabel}
               linkComponent={linkComponent}
               onSelect={handleListSelect}
             />
@@ -309,4 +427,4 @@ export function JsDrop({
       )}
     </div>
   );
-}
+});

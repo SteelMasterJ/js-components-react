@@ -5,6 +5,8 @@ import {
   useId,
   useRef,
   useState,
+  type FocusEvent as ReactFocusEvent,
+  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -16,8 +18,14 @@ import { JsNavItemIcon } from "./NavItem/NavItemIcon";
 import { JsNavItemLabels } from "./NavItem/NavItemLabels";
 import { JsNavItemNotify } from "./NavItem/NavItemNotify";
 import { JsNavItemActions } from "./NavItem/NavItemActions";
-import { resolveHref, useJsConfig } from "../context/JsProvider";
+import {
+  resolveHref,
+  resolveSafeHref,
+  useJsConfig,
+} from "../context/JsProvider";
+import { useIsomorphicLayoutEffect } from "../hooks/useIsomorphicLayoutEffect";
 import { computeDropdownPlacement } from "../utils/position";
+import { isSafeUrl } from "../utils/sanitize";
 import type {
   JsDropSize,
   JsLinkComponent,
@@ -33,7 +41,44 @@ import "./NavItem.css";
 
 const VALID_BUTTON_TYPES = new Set(["button", "submit", "reset"]);
 
-export interface JsNavItemProps {
+function getEnabledMenuItems(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'
+    )
+  );
+}
+
+interface MenuSection {
+  header?: JsNavItemData;
+  headerIndex?: number;
+  entries: Array<{ sub: JsNavItemData; idx: number }>;
+}
+
+function groupMenuSections(listItems: JsNavItemData[]): MenuSection[] {
+  const sections: MenuSection[] = [];
+  let current: MenuSection | null = null;
+  listItems.forEach((sub, idx) => {
+    if (sub.header) {
+      current = { header: sub, headerIndex: idx, entries: [] };
+      sections.push(current);
+    } else if (sub.divider) {
+      current = null;
+      sections.push({ entries: [{ sub, idx }] });
+    } else {
+      if (!current) {
+        current = { entries: [] };
+        sections.push(current);
+      }
+      current.entries.push({ sub, idx });
+    }
+  });
+  return sections;
+}
+
+export interface JsNavItemProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "onClick" | "onToggle" | "children"> {
   item: JsNavItemData;
   size?: JsSize;
   active?: boolean;
@@ -104,6 +149,9 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       renderDropdown,
       className = "",
       children,
+      onKeyDown,
+      onBlur,
+      ...rest
     },
     forwardedRef
   ) {
@@ -116,15 +164,24 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
     const rootRef = useRef<HTMLDivElement | null>(null);
     const triggerRef = useRef<HTMLElement | null>(null);
     const dropRef = useRef<HTMLDivElement | null>(null);
+    const pendingFocusEdgeRef = useRef<"first" | "last" | null>(null);
 
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [dropOpenAbove, setDropOpenAbove] = useState(false);
     const [dropAlignRight, setDropAlignRight] = useState(
       Boolean(item.dropRight || dropRight)
     );
+    const [dropShiftX, setDropShiftX] = useState(0);
     const [activeDropTab, setActiveDropTab] = useState<number | string>(
       item.dropTabSelected ?? dropTabSelected ?? 0
     );
+
+    const dropdownOpenRef = useRef(dropdownOpen);
+    const onToggleRef = useRef(onToggle);
+    useIsomorphicLayoutEffect(() => {
+      dropdownOpenRef.current = dropdownOpen;
+      onToggleRef.current = onToggle;
+    }, [dropdownOpen, onToggle]);
 
     const isDisabled = Boolean(item.disabled || disabled);
     const isActive = Boolean(item.active || active);
@@ -143,19 +200,35 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
     const isDropTabs = Boolean(item.dropTabs || dropTabs);
     const resolvedDropSize = item.dropSize || dropSize || "auto";
     const resolvedDropTheme = item.dropTheme || dropTheme || "dark";
-    const isExternal = Boolean(item.linkExt);
     const externalHref = item.linkExt || "";
+    const isExternal = Boolean(externalHref);
+    const safeExternalHref =
+      externalHref && isSafeUrl(externalHref) ? externalHref.trim() : "";
     const resolvedTo = item.link || item.route || "";
+    const hasUnsafeExternal = Boolean(externalHref && !safeExternalHref);
+    const hasUnsafeInternal = Boolean(
+      resolvedTo &&
+        ((typeof resolvedTo === "string" && !isSafeUrl(resolvedTo)) ||
+          (typeof resolvedTo === "object" &&
+            resolvedTo !== null &&
+            ((typeof resolvedTo.path === "string" && !isSafeUrl(resolvedTo.path)) ||
+              (typeof resolvedTo.pathname === "string" &&
+                !isSafeUrl(resolvedTo.pathname)))))
+    );
 
     const isForcedButton = Boolean(item.button || item.onClick || hasDropdown);
-    const resolvedTag: "button" | "a" | "link" = isForcedButton
+    const resolvedTag: "button" | "a" | "link" | "span" = isForcedButton
       ? "button"
-      : externalHref
-        ? "a"
+      : isExternal
+        ? hasUnsafeExternal
+          ? "span"
+          : "a"
         : resolvedTo
-          ? LinkComp
-            ? "link"
-            : "a"
+          ? hasUnsafeInternal
+            ? "span"
+            : LinkComp
+              ? "link"
+              : "a"
           : "button";
 
     const resolvedButtonType: "button" | "submit" | "reset" =
@@ -197,51 +270,69 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
 
     const updateDropdownPlacement = useCallback(() => {
       if (!triggerRef.current || !dropRef.current) return;
-      const { openAbove, alignRight } = computeDropdownPlacement(
+      const { openAbove, alignRight, shiftX } = computeDropdownPlacement(
         triggerRef.current,
         dropRef.current,
         { preferRight: Boolean(item.dropRight || dropRight) }
       );
       setDropOpenAbove(openAbove);
       setDropAlignRight(alignRight);
+      setDropShiftX(shiftX);
     }, [item.dropRight, dropRight]);
 
     const closeDropdown = useCallback(
       ({ restoreFocus = false }: { restoreFocus?: boolean } = {}) => {
-        setDropdownOpen((prev) => {
-          if (!prev) return prev;
-          onToggle?.(false);
-          return false;
-        });
+        if (!dropdownOpenRef.current) return;
+        dropdownOpenRef.current = false;
+        setDropdownOpen(false);
         setDropOpenAbove(false);
+        setDropShiftX(0);
+        onToggleRef.current?.(false);
         if (restoreFocus && triggerRef.current) {
           triggerRef.current.focus();
         }
       },
-      [onToggle]
+      []
     );
 
-    const openDropdown = useCallback(() => {
-      if (!hasDropdown || isDisabled) return;
-      setDropOpenAbove(false);
-      setDropAlignRight(Boolean(item.dropRight || dropRight));
-      setDropdownOpen(true);
-      onToggle?.(true);
-    }, [hasDropdown, isDisabled, item.dropRight, dropRight, onToggle]);
+    const openDropdown = useCallback(
+      (focusEdge: "first" | "last" | null = null) => {
+        if (!hasDropdown || isDisabled || dropdownOpenRef.current) return;
+        pendingFocusEdgeRef.current = focusEdge;
+        dropdownOpenRef.current = true;
+        setDropOpenAbove(false);
+        setDropAlignRight(Boolean(item.dropRight || dropRight));
+        setDropShiftX(0);
+        setDropdownOpen(true);
+        onToggleRef.current?.(true);
+      },
+      [hasDropdown, isDisabled, item.dropRight, dropRight]
+    );
 
     const toggleDropdown = useCallback(() => {
-      if (dropdownOpen) {
+      if (dropdownOpenRef.current) {
         closeDropdown();
       } else {
-        openDropdown();
+        openDropdown(null);
       }
-    }, [dropdownOpen, closeDropdown, openDropdown]);
+    }, [closeDropdown, openDropdown]);
 
     useEffect(() => {
       if (!dropdownOpen) {
         setDropAlignRight(Boolean(item.dropRight || dropRight));
+        setDropShiftX(0);
       }
     }, [item.dropRight, dropRight, dropdownOpen]);
+
+    useEffect(() => {
+      if (!dropdownOpen || !pendingFocusEdgeRef.current) return;
+      const edge = pendingFocusEdgeRef.current;
+      pendingFocusEdgeRef.current = null;
+      const menuItems = getEnabledMenuItems(dropRef.current);
+      if (menuItems.length > 0) {
+        (edge === "last" ? menuItems[menuItems.length - 1] : menuItems[0]).focus();
+      }
+    }, [dropdownOpen]);
 
     useEffect(() => {
       if (!dropdownOpen || typeof window === "undefined") return;
@@ -298,6 +389,58 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       onClick?.(event, item);
     };
 
+    const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+      if (!hasDropdown || isDisabled || isDropTabs || renderDropdown) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (!dropdownOpenRef.current) {
+          openDropdown("first");
+        } else {
+          const menuItems = getEnabledMenuItems(dropRef.current);
+          menuItems[0]?.focus();
+        }
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!dropdownOpenRef.current) {
+          openDropdown("last");
+        } else {
+          const menuItems = getEnabledMenuItems(dropRef.current);
+          menuItems[menuItems.length - 1]?.focus();
+        }
+      }
+    };
+
+    const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLUListElement>) => {
+      if (
+        event.key !== "ArrowDown" &&
+        event.key !== "ArrowUp" &&
+        event.key !== "Home" &&
+        event.key !== "End"
+      ) {
+        return;
+      }
+      const menuItems = getEnabledMenuItems(event.currentTarget);
+      if (menuItems.length === 0) return;
+      const activeIdx = menuItems.indexOf(document.activeElement as HTMLElement);
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (event.key === "Home") {
+        menuItems[0].focus();
+      } else if (event.key === "End") {
+        menuItems[menuItems.length - 1].focus();
+      } else if (event.key === "ArrowDown") {
+        const next = activeIdx >= 0 ? (activeIdx + 1) % menuItems.length : 0;
+        menuItems[next].focus();
+      } else if (event.key === "ArrowUp") {
+        const prev =
+          activeIdx >= 0
+            ? (activeIdx - 1 + menuItems.length) % menuItems.length
+            : menuItems.length - 1;
+        menuItems[prev].focus();
+      }
+    };
+
     const handleChildClick = (
       _event: ReactMouseEvent<HTMLElement>,
       subItem: JsNavItemData
@@ -308,9 +451,24 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
     };
 
     const handleRootKeydown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
       if (event.key === "Escape" && dropdownOpen) {
         event.stopPropagation();
         closeDropdown({ restoreFocus: true });
+      }
+    };
+
+    const handleRootBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
+      onBlur?.(event);
+      if (!dropdownOpen) return;
+      const next = event.relatedTarget;
+      if (
+        rootRef.current &&
+        next instanceof Node &&
+        !rootRef.current.contains(next)
+      ) {
+        closeDropdown();
       }
     };
 
@@ -390,22 +548,41 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       </>
     );
 
+    const isMenuDropdown = hasDropdown && !isDropTabs && !renderDropdown;
+    const resolvedAriaExpanded = hasDropdown
+      ? dropdownOpen
+      : item.ariaExpanded;
+    const resolvedAriaControls = hasDropdown ? dropdownId : item.ariaControls;
+
     const commonTriggerProps = {
       id: item.id != null ? String(item.id) : undefined,
       className: triggerClasses,
       "data-test-id": item.dataTestId || undefined,
       "data-tip": item.tip || undefined,
-      title: item.tip || undefined,
+      title: undefined as string | undefined,
       role: itemRole || undefined,
-      "aria-haspopup": hasDropdown
-        ? ((isDropTabs ? "true" : "menu") as "true" | "menu")
-        : undefined,
-      "aria-expanded": hasDropdown ? dropdownOpen : undefined,
-      "aria-controls": hasDropdown ? dropdownId : undefined,
+      "aria-haspopup": isMenuDropdown ? ("menu" as const) : undefined,
+      "aria-expanded": resolvedAriaExpanded,
+      "aria-controls": resolvedAriaControls,
       onClick: handleTriggerClick,
+      onKeyDown: handleTriggerKeyDown,
     };
 
     const renderTrigger = () => {
+      if (resolvedTag === "span") {
+        return (
+          <span
+            id={commonTriggerProps.id}
+            ref={setCombinedTriggerRef as (el: HTMLSpanElement | null) => void}
+            className={triggerClasses}
+            data-test-id={commonTriggerProps["data-test-id"]}
+            aria-disabled="true"
+          >
+            {triggerInner}
+          </span>
+        );
+      }
+
       if (resolvedTag === "button") {
         return (
           <button
@@ -413,6 +590,7 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
             ref={setCombinedTriggerRef as (el: HTMLButtonElement | null) => void}
             type={resolvedButtonType}
             disabled={isDisabled}
+            aria-pressed={item.ariaPressed}
           >
             {triggerInner}
           </button>
@@ -435,7 +613,8 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
 
       const hrefVal = isDisabled
         ? undefined
-        : externalHref || (resolvedTo ? resolveHref(resolvedTo) : undefined);
+        : safeExternalHref ||
+          (resolvedTo ? resolveSafeHref(resolvedTo) ?? "#" : undefined);
 
       return (
         <a
@@ -453,53 +632,91 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       );
     };
 
+    const renderMenuEntry = (sub: JsNavItemData, idx: number) => (
+      <li
+        key={sub.id != null ? String(sub.id) : String(idx)}
+        role="none"
+        className="js-nav-item__menu-entry"
+      >
+        {sub.divider ? (
+          <hr className="js-nav-item__menu-divider" role="separator" />
+        ) : (
+          <JsNavItem
+            item={childItemProps(sub)}
+            itemRole="menuitem"
+            child={true}
+            block={true}
+            size={sub.size || "sm"}
+            theme={resolvedDropTheme === "dark" ? "light-text" : "dark-text"}
+            dropTheme={resolvedDropTheme}
+            dropSize={resolvedDropSize}
+            parseMarkdown={
+              sub.parseMarkdown || item.parseMarkdown || parseMarkdown
+            }
+            linkComponent={linkComponentProp}
+            onClick={handleChildClick}
+          />
+        )}
+      </li>
+    );
+
     const renderMenuList = (
       listItems: JsNavItemData[],
       menuLabel: string
-    ) => (
-      <ul
-        className="js-nav-item__menu-list"
-        role="menu"
-        aria-label={menuLabel}
-      >
-        {listItems.map((sub, idx) => (
-          <li
-            key={sub.id != null ? String(sub.id) : String(idx)}
-            role={sub.header ? "presentation" : "none"}
-            className="js-nav-item__menu-entry"
-          >
-            {sub.header ? (
-              <span className="js-nav-item__menu-header">
-                <JsMarkdown
-                  parse={Boolean(item.parseMarkdown || parseMarkdown)}
-                  val={sub.label || ""}
-                />
-              </span>
-            ) : sub.divider ? (
-              <hr className="js-nav-item__menu-divider" />
-            ) : (
-              <JsNavItem
-                item={childItemProps(sub)}
-                itemRole="menuitem"
-                child={true}
-                block={true}
-                size={sub.size || "sm"}
-                theme={
-                  resolvedDropTheme === "dark" ? "light-text" : "dark-text"
-                }
-                dropTheme={resolvedDropTheme}
-                dropSize={resolvedDropSize}
-                parseMarkdown={
-                  sub.parseMarkdown || item.parseMarkdown || parseMarkdown
-                }
-                linkComponent={linkComponentProp}
-                onClick={handleChildClick}
-              />
-            )}
-          </li>
-        ))}
-      </ul>
-    );
+    ) => {
+      const sections = groupMenuSections(listItems);
+      return (
+        <ul
+          className="js-nav-item__menu-list"
+          role="menu"
+          aria-label={menuLabel}
+          onKeyDown={handleMenuKeyDown}
+        >
+          {sections.map((section, sIdx) => {
+            if (section.header) {
+              const hdrId = `${dropdownId}-hdr-${section.headerIndex ?? sIdx}`;
+              return (
+                <li
+                  key={
+                    section.header.id != null
+                      ? String(section.header.id)
+                      : `sec-${sIdx}`
+                  }
+                  role="none"
+                  className="js-nav-item__menu-entry"
+                >
+                  <span
+                    id={hdrId}
+                    className="js-nav-item__menu-header"
+                    aria-hidden="true"
+                  >
+                    <JsMarkdown
+                      parse={Boolean(item.parseMarkdown || parseMarkdown)}
+                      allowLinks={false}
+                      val={section.header.label || ""}
+                    />
+                  </span>
+                  {section.entries.length > 0 && (
+                    <ul
+                      className="js-nav-item__menu-list"
+                      role="group"
+                      aria-labelledby={hdrId}
+                    >
+                      {section.entries.map(({ sub, idx }) =>
+                        renderMenuEntry(sub, idx)
+                      )}
+                    </ul>
+                  )}
+                </li>
+              );
+            }
+            return section.entries.map(({ sub, idx }) =>
+              renderMenuEntry(sub, idx)
+            );
+          })}
+        </ul>
+      );
+    };
 
     const rootClasses = [
       "js-nav-item",
@@ -516,7 +733,14 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       .join(" ");
 
     return (
-      <div ref={rootRef} className={rootClasses} onKeyDown={handleRootKeydown}>
+      <div
+        {...rest}
+        ref={rootRef}
+        className={rootClasses}
+        role={itemRole ? "none" : rest.role}
+        onKeyDown={handleRootKeydown}
+        onBlur={handleRootBlur}
+      >
         {renderTrigger()}
 
         {hasDropdown && dropdownOpen && (
@@ -534,6 +758,11 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
             ]
               .filter(Boolean)
               .join(" ")}
+            style={
+              dropShiftX
+                ? { transform: `translateX(${dropShiftX}px)` }
+                : undefined
+            }
             role={isDropTabs ? "region" : undefined}
             aria-label={
               isDropTabs
@@ -555,7 +784,7 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
                 items={(item.items || []) as unknown as JsTabItem[]}
                 theme={resolvedDropTheme}
                 size="sm"
-                parseMarkdown={Boolean(item.parseMarkdown || parseMarkdown)}
+                parseMarkdown={item.parseMarkdown ?? parseMarkdown}
                 ariaLabel={item.label ? `${item.label} tabs` : "Menu tabs"}
                 renderPanel={({ item: tab }) =>
                   renderMenuList(

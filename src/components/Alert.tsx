@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { JsIcon, renderIconProp } from "./Icon";
 import { JsMarkdown } from "./Markdown";
 import { useControllableState } from "../hooks/useControllableState";
@@ -20,7 +20,8 @@ const TYPE_ICONS: Record<JsAlertType, string> = {
   danger: "danger-circle",
 };
 
-export interface JsAlertProps {
+export interface JsAlertProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -72,6 +73,7 @@ export const JsAlert = forwardRef<HTMLDivElement, JsAlertProps>(
       actions,
       className = "",
       children,
+      ...rest
     },
     ref
   ) {
@@ -96,6 +98,9 @@ export const JsAlert = forwardRef<HTMLDivElement, JsAlertProps>(
 
     const shouldParse = (section: string): boolean => {
       if (typeof parseMarkdown === "boolean") return parseMarkdown;
+      if (Array.isArray(parseMarkdown)) {
+        return parseMarkdown.includes("*") || parseMarkdown.includes(section);
+      }
       const pm = String(parseMarkdown || "");
       return pm === "*" || pm.includes(section);
     };
@@ -110,6 +115,7 @@ export const JsAlert = forwardRef<HTMLDivElement, JsAlertProps>(
 
     return (
       <div
+        {...rest}
         ref={ref}
         className={[
           "js-alert",
@@ -131,13 +137,13 @@ export const JsAlert = forwardRef<HTMLDivElement, JsAlertProps>(
 
         <div className="js-alert__body">
           {(title || titleContent != null) && (
-            <p className="js-alert__title">
+            <div className="js-alert__title">
               {titleContent != null ? (
                 titleContent
               ) : (
                 <JsMarkdown parse={shouldParse("title")} val={title} />
               )}
-            </p>
+            </div>
           )}
 
           {(message || children != null) && (

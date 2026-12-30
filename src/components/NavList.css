@@ -17,6 +17,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   max-height: 20rem;
+  padding: var(--js-space-1);
+  box-sizing: border-box;
 }
 
 .js-nav-list__entry {
@@ -58,6 +60,8 @@
 }
 
 .js-nav-list--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   color: var(--js-color-text-inverse);
 }
 

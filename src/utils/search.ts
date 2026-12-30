@@ -1,3 +1,37 @@
+function matchValue(
+  val: unknown,
+  q: string,
+  searchableProperties: string[],
+  visited: WeakSet<object>
+): boolean {
+  if (val == null) return false;
+  if (typeof val === "string") {
+    return val.toLowerCase().includes(q);
+  }
+  if (typeof val === "number") {
+    return String(val).toLowerCase().includes(q);
+  }
+  if (typeof val !== "object") return false;
+
+  if (visited.has(val)) return false;
+  visited.add(val);
+
+  if (Array.isArray(val)) {
+    return val.some((entry) =>
+      matchValue(entry, q, searchableProperties, visited)
+    );
+  }
+
+  const record = val as Record<string, unknown>;
+  const hasFilter = searchableProperties.length > 0;
+  return Object.keys(record).some((key) => {
+    if (hasFilter && !searchableProperties.includes(key)) {
+      return false;
+    }
+    return matchValue(record[key], q, searchableProperties, visited);
+  });
+}
+
 export function findInObject(
   obj: unknown,
   query: string,
@@ -5,24 +39,8 @@ export function findInObject(
 ): boolean {
   if (obj == null || !query) return false;
   const q = String(query).toLowerCase();
-
   if (typeof obj !== "object") return false;
-
-  const record = obj as Record<string, unknown>;
-  return Object.keys(record).some((key) => {
-    const val = record[key];
-    if (Array.isArray(val) || (typeof val === "object" && val !== null)) {
-      return findInObject(val, q, searchableProperties);
-    }
-    if (typeof val === "string") {
-      const allowed =
-        searchableProperties.length === 0 ||
-        searchableProperties.includes(key) ||
-        !Number.isNaN(Number(key));
-      return allowed && val.toLowerCase().includes(q);
-    }
-    return false;
-  });
+  return matchValue(obj, q, searchableProperties, new WeakSet<object>());
 }
 
 export function pluralize(

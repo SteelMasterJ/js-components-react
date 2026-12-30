@@ -95,7 +95,7 @@
 
 .js-accordion--flush .js-accordion__trigger--open {
   background-color: transparent;
-  color: var(--js-color-primary);
+  color: var(--js-color-primary-hover);
 }
 
 .js-accordion__trigger:disabled {
@@ -139,7 +139,6 @@
 
 .js-accordion__trigger--open .js-accordion__sub-label {
   color: inherit;
-  opacity: 0.85;
 }
 
 .js-accordion__badge {
@@ -220,6 +219,8 @@
 
 /* Dark theme */
 .js-accordion--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   color: var(--js-color-text-inverse);
 }
 

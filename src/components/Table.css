@@ -118,6 +118,7 @@
   padding: 0.65rem 0.85rem;
   font-size: var(--js-font-size-sm);
   line-height: 1.4;
+  text-align: left;
 }
 
 .js-table--padding-sm .js-table__cell {
@@ -230,6 +231,8 @@
 
 /* Dark theme */
 .js-table--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   background-color: var(--js-color-surface-dark);
   border-color: var(--js-color-divider-dark);
   color: var(--js-color-text-inverse);
@@ -241,7 +244,7 @@
 }
 
 .js-table--dark .js-table__el thead th {
-  background-color: #1c1f23;
+  background-color: var(--js-color-surface-dark-alt);
   color: var(--js-color-text-inverse-muted);
   border-bottom-color: var(--js-color-divider-dark);
 }
@@ -255,8 +258,14 @@
   background-color: rgba(255, 255, 255, 0.04);
 }
 
-.js-table--dark.js-table--hover .js-table__el tbody tr:hover {
+.js-table--dark.js-table--hover .js-table__el tbody tr:hover,
+.js-table--dark .js-table__row--active {
   background-color: var(--js-color-surface-dark-hover);
+}
+
+.js-table--dark .js-table__aux,
+.js-table--dark .js-table__cell--theme-muted {
+  color: var(--js-color-text-inverse-muted);
 }
 
 .js-table--dark.js-table--h-lines .js-table__el tbody th,
@@ -273,4 +282,10 @@
 .js-table--dark .js-table__cell--interactive:hover {
   background-color: var(--js-color-surface-dark-hover);
   color: var(--js-color-text-inverse);
+}
+
+@media (pointer: coarse) {
+  .js-table__cell--interactive {
+    min-height: var(--js-touch-min);
+  }
 }

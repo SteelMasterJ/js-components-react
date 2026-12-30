@@ -45,11 +45,7 @@ export function JsNavItemIcon({
 
   if (item.img) {
     const resolvedAlt =
-      typeof item.imgAlt === "string"
-        ? item.imgAlt
-        : item.label
-          ? ""
-          : "Item thumbnail";
+      typeof item.imgAlt === "string" ? item.imgAlt : "";
 
     return (
       <span

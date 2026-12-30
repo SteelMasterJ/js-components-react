@@ -12,6 +12,7 @@ import {
   type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type TextareaHTMLAttributes,
 } from "react";
 import { JsIcon, renderIconProp } from "./Icon";
 import { JsMarkdown } from "./Markdown";
@@ -31,7 +32,7 @@ import "./Input.css";
 
 type NativeInputPassthrough = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  "size" | "value" | "defaultValue" | "prefix" | "onSelect" | "onFocus" | "onBlur" | "onChange" | "type"
+  "size" | "value" | "defaultValue" | "prefix" | "onSelect" | "onFocus" | "onBlur" | "onChange" | "type" | "onKeyDown"
 >;
 
 export interface JsInputProps extends NativeInputPassthrough {
@@ -43,6 +44,7 @@ export interface JsInputProps extends NativeInputPassthrough {
   onSelectOption?: (item: JsInputOption) => void;
   onFocus?: (event: ReactFocusEvent<HTMLElement>) => void;
   onBlur?: (event: ReactFocusEvent<HTMLElement>) => void;
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLElement>) => void;
   type?: string;
   step?: string | number;
   rows?: number;
@@ -88,6 +90,23 @@ export interface JsInputProps extends NativeInputPassthrough {
 
 const DEFAULT_SEARCH_PROPS = ["label", "subLabel"];
 
+function pickCommonControlAttrs(
+  attrs: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(attrs)) {
+    if (
+      k.startsWith("aria-") ||
+      k.startsWith("data-") ||
+      k === "title" ||
+      k === "tabIndex"
+    ) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 export const JsInput = forwardRef<
   HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement,
   JsInputProps
@@ -100,6 +119,7 @@ export const JsInput = forwardRef<
     onSelectOption,
     onFocus,
     onBlur,
+    onKeyDown,
     type = "text",
     step = "1",
     rows = 3,
@@ -143,6 +163,8 @@ export const JsInput = forwardRef<
     style,
     name,
     uid: _uid,
+    "aria-describedby": userDescribedBy,
+    "aria-invalid": userAriaInvalid,
     ...restAttrs
   },
   forwardedRef
@@ -165,6 +187,7 @@ export const JsInput = forwardRef<
   const rootRef = useRef<HTMLDivElement | null>(null);
   const controlBoxRef = useRef<HTMLDivElement | null>(null);
   const dropRef = useRef<HTMLDivElement | null>(null);
+  const suppressFocusOpenRef = useRef(false);
   const inputElRef = useRef<
     HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement | null
   >(null);
@@ -173,6 +196,7 @@ export const JsInput = forwardRef<
   const [activeOptionIndex, setActiveOptionIndex] = useState(-1);
   const [dropOpenAbove, setDropOpenAbove] = useState(false);
   const [dropAlignRight, setDropAlignRight] = useState(Boolean(dropRight));
+  const [dropShiftX, setDropShiftX] = useState(0);
 
   const setControlRef = useCallback(
     (
@@ -195,7 +219,12 @@ export const JsInput = forwardRef<
     currentValue !== undefined &&
     String(currentValue).length > 0;
   const isInvalid = Boolean(invalid || error);
-  const describedBy = error ? errorId : hint || tip ? hintId : "";
+  const internalDescribedBy = error ? errorId : hint || tip ? hintId : "";
+  const mergedDescribedBy =
+    [internalDescribedBy, userDescribedBy].filter(Boolean).join(" ") ||
+    undefined;
+  const resolvedAriaInvalid =
+    userAriaInvalid ?? (isInvalid ? "true" : undefined);
 
   const resolvedPlaceholder =
     placeholder || (label && labelPlaceholder ? label : "");
@@ -231,6 +260,8 @@ export const JsInput = forwardRef<
   }, [items, currentValue, searchableProperties]);
 
   const dropdownItems = isSelect ? items : filteredItems;
+  const isListboxVisible =
+    hasDropdown && dropdownOpen && dropdownItems.length > 0;
 
   const selectedOption = useMemo(() => {
     if (!isSelect) return null;
@@ -243,11 +274,19 @@ export const JsInput = forwardRef<
   );
 
   const activeOptionId =
-    dropdownOpen &&
+    isListboxVisible &&
     activeOptionIndex >= 0 &&
     activeOptionIndex < dropdownItems.length
       ? optionId(activeOptionIndex)
       : "";
+
+  useEffect(() => {
+    if (!activeOptionId || typeof document === "undefined") return;
+    const activeEl = document.getElementById(activeOptionId);
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeOptionId]);
 
   const hasNotify = Boolean(notifyCount > 0 || notifyLabel || notifyIcon);
   const notifyItem = {
@@ -271,19 +310,23 @@ export const JsInput = forwardRef<
 
   const updatePlacement = useCallback(() => {
     if (!controlBoxRef.current || !dropRef.current) return;
-    const { openAbove, alignRight } = computeDropdownPlacement(
+    const { openAbove, alignRight, shiftX } = computeDropdownPlacement(
       controlBoxRef.current,
       dropRef.current,
       { preferRight: Boolean(dropRight) }
     );
     setDropOpenAbove(openAbove);
     setDropAlignRight(alignRight);
+    setDropShiftX(shiftX);
   }, [dropRight]);
 
   useEffect(() => {
-    if (!dropdownOpen || typeof window === "undefined") {
-      setActiveOptionIndex(-1);
+    if (!isListboxVisible || typeof window === "undefined") {
+      if (!dropdownOpen) {
+        setActiveOptionIndex(-1);
+      }
       setDropOpenAbove(false);
+      setDropShiftX(0);
       return;
     }
 
@@ -311,7 +354,7 @@ export const JsInput = forwardRef<
       window.removeEventListener("resize", updatePlacement);
       window.removeEventListener("scroll", updatePlacement, { capture: true });
     };
-  }, [dropdownOpen, updatePlacement]);
+  }, [isListboxVisible, dropdownOpen, updatePlacement]);
 
   const findFirstEnabledIndex = () =>
     dropdownItems.findIndex((item) => !item?.disabled);
@@ -339,7 +382,11 @@ export const JsInput = forwardRef<
     setCurrentValue(nextVal);
     onSelectOption?.(item);
     setDropdownOpen(false);
+    suppressFocusOpenRef.current = true;
     inputElRef.current?.focus();
+    queueMicrotask(() => {
+      suppressFocusOpenRef.current = false;
+    });
   };
 
   const handleNativeChange = (
@@ -367,7 +414,8 @@ export const JsInput = forwardRef<
   };
 
   const handleSelectKeydown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (disabled || dropdownItems.length === 0) return;
+    onKeyDown?.(event);
+    if (event.defaultPrevented || disabled || dropdownItems.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (!dropdownOpen) {
@@ -431,24 +479,31 @@ export const JsInput = forwardRef<
   };
 
   const handleInputKeydown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (!hasAutocomplete || disabled) return;
+    onKeyDown?.(event);
+    if (event.defaultPrevented || !hasAutocomplete || disabled) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (!dropdownOpen) {
-        setDropdownOpen(true);
-        setActiveOptionIndex(findFirstEnabledIndex());
-      } else {
+        if (dropdownItems.length > 0) {
+          setDropdownOpen(true);
+          setActiveOptionIndex(findFirstEnabledIndex());
+        }
+      } else if (dropdownItems.length > 0) {
         setActiveOptionIndex(findNextEnabledIndex(activeOptionIndex, 1));
       }
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (dropdownOpen && dropdownItems.length > 0) {
+      if (dropdownItems.length === 0) return;
+      if (!dropdownOpen) {
+        setDropdownOpen(true);
+        setActiveOptionIndex(findLastEnabledIndex());
+      } else {
         const base = activeOptionIndex < 0 ? 0 : activeOptionIndex;
         setActiveOptionIndex(findNextEnabledIndex(base, -1));
       }
     } else if (
       event.key === "Enter" &&
-      dropdownOpen &&
+      isListboxVisible &&
       activeOptionIndex >= 0 &&
       dropdownItems[activeOptionIndex] &&
       !dropdownItems[activeOptionIndex].disabled
@@ -464,7 +519,11 @@ export const JsInput = forwardRef<
     if (event.key === "Escape" && dropdownOpen) {
       event.stopPropagation();
       setDropdownOpen(false);
+      suppressFocusOpenRef.current = true;
       inputElRef.current?.focus();
+      queueMicrotask(() => {
+        suppressFocusOpenRef.current = false;
+      });
     }
   };
 
@@ -477,13 +536,20 @@ export const JsInput = forwardRef<
         ? action
         : renderIconProp(resolvedAction);
 
+  const selectPassthrough = pickCommonControlAttrs(
+    restAttrs as Record<string, unknown>
+  );
+
+  const textareaPassthrough = restAttrs as unknown as TextareaHTMLAttributes<HTMLTextAreaElement>;
+
   return (
     <div
       ref={rootRef}
       className={[
         "js-input",
         `js-input--${size}`,
-        `js-input--${disabled ? "disabled" : theme}`,
+        `js-input--${theme}`,
+        disabled ? "js-input--disabled" : "",
         labelTop ? "js-input--label-top" : "",
         isInvalid ? "js-input--invalid" : "",
         labelPlaceholder ? "js-input--label-placeholder" : "",
@@ -555,17 +621,18 @@ export const JsInput = forwardRef<
                     />
                   )}
                   <button
+                    {...selectPassthrough}
                     id={fieldId}
                     ref={setControlRef}
                     type="button"
                     className="js-input__native js-input__select-trigger"
                     role="combobox"
                     aria-haspopup="listbox"
-                    aria-expanded={dropdownOpen}
-                    aria-controls={listboxId}
+                    aria-expanded={isListboxVisible}
+                    aria-controls={isListboxVisible ? listboxId : undefined}
                     aria-activedescendant={activeOptionId || undefined}
-                    aria-invalid={isInvalid ? "true" : undefined}
-                    aria-describedby={describedBy || undefined}
+                    aria-invalid={resolvedAriaInvalid}
+                    aria-describedby={mergedDescribedBy}
                     disabled={disabled}
                     onClick={() => {
                       if (disabled) return;
@@ -592,7 +659,7 @@ export const JsInput = forwardRef<
                       name="caret-down"
                       className={[
                         "js-input__caret",
-                        dropdownOpen ? "js-input__caret--open" : "",
+                        isListboxVisible ? "js-input__caret--open" : "",
                       ]
                         .filter(Boolean)
                         .join(" ")}
@@ -601,6 +668,7 @@ export const JsInput = forwardRef<
                 </div>
               ) : type === "textarea" ? (
                 <textarea
+                  {...textareaPassthrough}
                   id={fieldId}
                   ref={setControlRef}
                   name={name}
@@ -609,14 +677,11 @@ export const JsInput = forwardRef<
                   disabled={disabled}
                   placeholder={resolvedPlaceholder}
                   rows={rows}
-                  aria-invalid={isInvalid ? "true" : undefined}
-                  aria-describedby={describedBy || undefined}
-                  autoComplete={restAttrs.autoComplete}
-                  readOnly={restAttrs.readOnly}
-                  required={restAttrs.required}
-                  maxLength={restAttrs.maxLength}
-                  aria-label={restAttrs["aria-label"]}
+                  autoFocus={autoFocus}
+                  aria-invalid={resolvedAriaInvalid}
+                  aria-describedby={mergedDescribedBy}
                   onChange={handleNativeChange}
+                  onKeyDown={(e) => onKeyDown?.(e)}
                   onFocus={(e) => onFocus?.(e)}
                   onBlur={(e) => onBlur?.(e)}
                 />
@@ -633,18 +698,27 @@ export const JsInput = forwardRef<
                   disabled={disabled}
                   placeholder={resolvedPlaceholder}
                   autoFocus={autoFocus}
-                  role={hasAutocomplete ? "combobox" : undefined}
+                  role={hasAutocomplete ? "combobox" : restAttrs.role}
                   aria-autocomplete={hasAutocomplete ? "list" : undefined}
-                  aria-expanded={hasAutocomplete ? dropdownOpen : undefined}
-                  aria-controls={hasAutocomplete ? listboxId : undefined}
+                  aria-expanded={
+                    hasAutocomplete ? isListboxVisible : undefined
+                  }
+                  aria-controls={
+                    hasAutocomplete && isListboxVisible ? listboxId : undefined
+                  }
                   aria-activedescendant={activeOptionId || undefined}
-                  aria-invalid={isInvalid ? "true" : undefined}
-                  aria-describedby={describedBy || undefined}
+                  aria-invalid={resolvedAriaInvalid}
+                  aria-describedby={mergedDescribedBy}
                   onChange={handleNativeChange}
                   onFocus={(e) => {
-                    if (hasAutocomplete && !disabled) {
+                    if (
+                      hasAutocomplete &&
+                      !disabled &&
+                      !suppressFocusOpenRef.current
+                    ) {
                       setDropdownOpen(true);
                     }
+                    suppressFocusOpenRef.current = false;
                     onFocus?.(e);
                   }}
                   onBlur={(e) => onBlur?.(e)}
@@ -668,7 +742,7 @@ export const JsInput = forwardRef<
             )}
           </div>
 
-          {hasDropdown && dropdownOpen && dropdownItems.length > 0 && (
+          {isListboxVisible && (
             <div
               id={listboxId}
               ref={dropRef}
@@ -683,6 +757,11 @@ export const JsInput = forwardRef<
               ]
                 .filter(Boolean)
                 .join(" ")}
+              style={
+                dropShiftX
+                  ? { transform: `translateX(${dropShiftX}px)` }
+                  : undefined
+              }
             >
               {dropdownItems.map((item, idx) => {
                 const selected = isSelect && isOptionSelected(item);
@@ -716,7 +795,6 @@ export const JsInput = forwardRef<
                       .join(" ")}
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      selectOption(item);
                     }}
                     onClick={() => selectOption(item)}
                     onMouseEnter={() => {
@@ -725,7 +803,11 @@ export const JsInput = forwardRef<
                   >
                     <span className="js-input__option-text">
                       <span className="js-input__option-label">
-                        <JsMarkdown parse={shouldParseLabel} val={item.label} />
+                        <JsMarkdown
+                          parse={shouldParseLabel}
+                          allowLinks={false}
+                          val={item.label}
+                        />
                       </span>
                       {item.subLabel && (
                         <span className="js-input__option-sub">

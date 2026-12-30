@@ -1115,7 +1115,7 @@ export function DemoJsDrop() {
             size="md"
             component={JsMarkdown as unknown as ComponentType<Record<string, unknown>>}
             componentProps={{
-              val: "Rendered inside **JsDrop** via `component` gn[Live]",
+              val: "Rendered inside **JsDrop** via **component** gn[Live]",
               parse: true,
             }}
           />

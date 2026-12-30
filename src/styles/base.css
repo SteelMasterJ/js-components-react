@@ -119,13 +119,13 @@
 }
 
 .js-md a {
-  color: var(--js-color-primary);
+  color: var(--js-color-link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .js-md a:hover {
-  color: var(--js-color-primary-hover);
+  color: var(--js-color-link-hover);
 }
 
 .js-md a:focus-visible {
@@ -191,11 +191,28 @@
   background-color: var(--js-color-primary-soft);
 }
 
-/* JsPanel cover-link primary action overlay */
+/* JsPanel cover-link primary action overlay (standard stretched-link pattern) */
+.js-panel--cover-link .js-panel__body,
+.js-panel--cover-link .js-panel__header,
+.js-panel--cover-link .js-panel__action,
+.js-panel--cover-link .js-panel__action .js-nav-item,
+.js-panel--cover-link .js-panel__action .js-nav-item__trigger {
+  position: static;
+}
+
 .js-panel--cover-link .js-panel__action .js-nav-item__trigger::before {
   content: "";
   position: absolute;
-  inset: -100vh -100vw;
+  inset: 0;
+  z-index: 1;
+}
+
+.js-panel--cover-link .js-panel__caption,
+.js-panel--cover-link .js-panel__footer,
+.js-panel--cover-link .js-panel__sub-actions,
+.js-panel--cover-link .js-panel__scroll-btn {
+  position: relative;
+  z-index: 2;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import {
   JsProvider,
   JsToast,
@@ -14,6 +15,7 @@ import { SiteFooter } from "./components/SiteFooter";
 import { HomeView } from "./views/HomeView";
 import { ComponentDocView } from "./views/ComponentDocView";
 import { NotFoundView } from "./views/NotFoundView";
+import { getComponentDoc } from "./data/componentRegistry";
 
 function RouterLinkAdapter({
   to,
@@ -38,6 +40,42 @@ function RouterLinkAdapter({
 
 function AppShell() {
   const { toastPosition } = useToastConfig();
+  const location = useLocation();
+  const mainRef = useRef<HTMLElement | null>(null);
+  const isFirstRouteRef = useRef(true);
+
+  useEffect(() => {
+    const path = location.pathname;
+    if (path === "/") {
+      document.title = "@steelmasterj/js-components-react — Playground";
+    } else if (path.startsWith("/components/")) {
+      const slug = path.slice("/components/".length);
+      const doc = getComponentDoc(slug);
+      document.title = doc
+        ? `${doc.name} — @steelmasterj/js-components-react`
+        : "Component Not Found — @steelmasterj/js-components-react";
+    } else {
+      document.title = "Page Not Found — @steelmasterj/js-components-react";
+    }
+
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (targetEl && typeof targetEl.scrollIntoView === "function") {
+        targetEl.scrollIntoView();
+      }
+    } else if (!isFirstRouteRef.current && typeof window !== "undefined") {
+      if (typeof window.scrollTo === "function") {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    if (isFirstRouteRef.current) {
+      isFirstRouteRef.current = false;
+    } else if (!location.hash) {
+      mainRef.current?.focus({ preventScroll: true });
+    }
+  }, [location.pathname, location.hash]);
 
   return (
     <div className="site-shell">
@@ -45,7 +83,7 @@ function AppShell() {
         Skip to main content
       </a>
       <SiteHeader />
-      <main id="main-content" className="site-main" tabIndex={-1}>
+      <main id="main-content" ref={mainRef} className="site-main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<HomeView />} />
           <Route path="/components/:slug" element={<ComponentDocView />} />

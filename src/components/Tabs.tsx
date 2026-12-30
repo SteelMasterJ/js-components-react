@@ -1,7 +1,9 @@
 import {
+  forwardRef,
   useId,
   useMemo,
   useRef,
+  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -18,7 +20,8 @@ import type {
 } from "../types";
 import "./Tabs.css";
 
-export interface JsTabsProps {
+export interface JsTabsProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue"> {
   items?: JsTabItem[];
   value?: number | string | null;
   defaultValue?: number | string | null;
@@ -36,23 +39,27 @@ export interface JsTabsProps {
   className?: string;
 }
 
-export function JsTabs({
-  items = [],
-  value: valueProp,
-  defaultValue = null,
-  onValueChange,
-  onTabChange,
-  size = "md",
-  theme = "light",
-  align = "stretch",
-  parseMarkdown = false,
-  ariaLabel = "Tabs",
-  renderTabIcon,
-  renderTabLabel,
-  renderPanel,
-  panels,
-  className = "",
-}: JsTabsProps) {
+export const JsTabs = forwardRef<HTMLDivElement, JsTabsProps>(function JsTabs(
+  {
+    items = [],
+    value: valueProp,
+    defaultValue = null,
+    onValueChange,
+    onTabChange,
+    size = "md",
+    theme = "light",
+    align = "stretch",
+    parseMarkdown = false,
+    ariaLabel = "Tabs",
+    renderTabIcon,
+    renderTabLabel,
+    renderPanel,
+    panels,
+    className = "",
+    ...rest
+  },
+  ref
+) {
   const [selectedValue, setSelectedValue] = useControllableState<
     number | string | null
   >({
@@ -69,12 +76,14 @@ export function JsTabs({
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeIndex = useMemo(() => {
-    if (
-      typeof selectedValue === "number" &&
-      items[selectedValue] &&
-      !items[selectedValue].disabled
-    ) {
-      return selectedValue;
+    if (typeof selectedValue === "number") {
+      const byNumericId = items.findIndex(
+        (item) => item.id === selectedValue && !item.disabled
+      );
+      if (byNumericId !== -1) return byNumericId;
+      if (items[selectedValue] && !items[selectedValue].disabled) {
+        return selectedValue;
+      }
     }
     if (typeof selectedValue === "string") {
       const byId = items.findIndex(
@@ -97,7 +106,11 @@ export function JsTabs({
       typeof selectedValue === "string" ||
       (selectedValue === null && typeof defaultValue === "string");
     const nextValue: number | string =
-      preferStringId && item.id != null ? String(item.id) : index;
+      preferStringId && item.id != null
+        ? String(item.id)
+        : typeof item.id === "number"
+          ? item.id
+          : index;
 
     setSelectedValue(nextValue);
     onTabChange?.({ item, index, value: nextValue });
@@ -144,6 +157,8 @@ export function JsTabs({
 
   return (
     <div
+      {...rest}
+      ref={ref}
       className={[
         "js-tabs",
         `js-tabs--${size}`,
@@ -190,7 +205,11 @@ export function JsTabs({
                 {renderTabLabel ? (
                   renderTabLabel({ item, index: i })
                 ) : (
-                  <JsMarkdown parse={parseMarkdown} val={item.label} />
+                  <JsMarkdown
+                    parse={parseMarkdown}
+                    allowLinks={false}
+                    val={item.label}
+                  />
                 )}
               </span>
               {item.badge != null && item.badge !== "" && (
@@ -241,4 +260,4 @@ export function JsTabs({
       </div>
     </div>
   );
-}
+});

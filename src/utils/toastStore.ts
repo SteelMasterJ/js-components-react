@@ -56,7 +56,11 @@ export function createToastStore(): JsToastStore {
     overrides: JsToastOptions = {}
   ): string => {
     const entry = normalizeToast(input, overrides);
-    items = [...items, entry];
+    const existingIdx = items.findIndex((item) => item.id === entry.id);
+    items =
+      existingIdx >= 0
+        ? items.map((item, idx) => (idx === existingIdx ? entry : item))
+        : [...items, entry];
     emit();
     return entry.id;
   };

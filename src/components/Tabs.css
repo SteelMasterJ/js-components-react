@@ -21,7 +21,7 @@
 }
 
 .js-tabs__list--center {
-  justify-content: center;
+  justify-content: safe center;
 }
 
 .js-tabs__list--stretch .js-tabs__tab {
@@ -93,6 +93,8 @@
 }
 
 .js-tabs__panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: var(--js-space-4);
   background-color: var(--js-color-surface);
   border: 1px solid var(--js-color-border);
@@ -118,6 +120,8 @@
 
 /* Dark theme */
 .js-tabs--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   color: var(--js-color-text-inverse);
 }
 

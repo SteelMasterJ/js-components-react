@@ -54,6 +54,7 @@ export function JsNavItemLabels({
         >
           <JsMarkdown
             parse={shouldParseLabel}
+            allowLinks={false}
             val={item.label}
             textTestId={item.dataTestId ? `${item.dataTestId}:label` : ""}
           />
@@ -70,6 +71,7 @@ export function JsNavItemLabels({
         >
           <JsMarkdown
             parse={shouldParseSubLabel}
+            allowLinks={false}
             val={item.subLabel}
             textTestId={item.dataTestId ? `${item.dataTestId}:sublabel` : ""}
           />

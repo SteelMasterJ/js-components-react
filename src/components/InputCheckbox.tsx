@@ -3,6 +3,7 @@ import {
   useId,
   type ChangeEvent as ReactChangeEvent,
   type FocusEvent as ReactFocusEvent,
+  type InputHTMLAttributes,
 } from "react";
 import { renderIconProp } from "./Icon";
 import { JsMarkdown } from "./Markdown";
@@ -21,7 +22,12 @@ import "./InputCheckbox.css";
 
 export type JsCheckboxValue = boolean | Array<string | number>;
 
-export interface JsInputCheckboxProps {
+type NativeCheckboxPassthrough = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "size" | "value" | "defaultValue" | "onChange" | "onBlur" | "type"
+>;
+
+export interface JsInputCheckboxProps extends NativeCheckboxPassthrough {
   uid?: number | string;
   value?: JsCheckboxValue;
   defaultValue?: JsCheckboxValue;
@@ -88,6 +94,11 @@ export const JsInputCheckbox = forwardRef<
     theme = "light",
     parseMarkdown = "",
     className = "",
+    style,
+    uid: _uid,
+    "aria-describedby": userDescribedBy,
+    "aria-invalid": userAriaInvalid,
+    ...restInputAttrs
   },
   ref
 ) {
@@ -109,7 +120,12 @@ export const JsInputCheckbox = forwardRef<
 
   const selectedArray = Array.isArray(currentValue) ? currentValue : [];
   const isInvalid = Boolean(invalid || error);
-  const describedBy = error ? errorId : hint || tip ? hintId : "";
+  const internalDescribedBy = error ? errorId : hint || tip ? hintId : "";
+  const mergedDescribedBy =
+    [internalDescribedBy, userDescribedBy].filter(Boolean).join(" ") ||
+    undefined;
+  const resolvedAriaInvalid =
+    userAriaInvalid ?? (isInvalid ? "true" : undefined);
 
   const shouldParseLabel =
     typeof parseMarkdown === "boolean"
@@ -151,17 +167,18 @@ export const JsInputCheckbox = forwardRef<
       <fieldset
         id={fieldId}
         disabled={disabled}
-        aria-invalid={isInvalid ? "true" : undefined}
-        aria-describedby={describedBy || undefined}
+        aria-describedby={mergedDescribedBy}
         className={[
           "js-input-checkbox",
           `js-input-checkbox--${size}`,
-          `js-input-checkbox--${disabled ? "disabled" : theme}`,
+          `js-input-checkbox--${theme}`,
+          disabled ? "js-input-checkbox--disabled" : "",
           isInvalid ? "js-input-checkbox--invalid" : "",
           className,
         ]
           .filter(Boolean)
           .join(" ")}
+        style={style}
       >
         {label && (
           <legend
@@ -202,6 +219,7 @@ export const JsInputCheckbox = forwardRef<
                     .join(" ")}
                 >
                   <input
+                    {...restInputAttrs}
                     ref={i === 0 ? ref : undefined}
                     type="checkbox"
                     name={name}
@@ -209,6 +227,7 @@ export const JsInputCheckbox = forwardRef<
                     value={String(cb.value)}
                     checked={selectedArray.includes(cb.value)}
                     disabled={optDisabled}
+                    aria-invalid={resolvedAriaInvalid}
                     onChange={(e) => handleGroupToggle(cb.value, e)}
                     onBlur={onBlur}
                   />
@@ -243,15 +262,26 @@ export const JsInputCheckbox = forwardRef<
         "js-input-checkbox",
         "js-input-checkbox--single",
         `js-input-checkbox--${size}`,
-        `js-input-checkbox--${disabled ? "disabled" : theme}`,
+        `js-input-checkbox--${theme}`,
+        disabled ? "js-input-checkbox--disabled" : "",
         isInvalid ? "js-input-checkbox--invalid" : "",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
+      style={style}
     >
-      <label htmlFor={fieldId} className="js-input-checkbox__option">
+      <label
+        htmlFor={fieldId}
+        className={[
+          "js-input-checkbox__option",
+          disabled ? "js-input-checkbox__option--disabled" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
         <input
+          {...restInputAttrs}
           ref={ref}
           id={fieldId}
           type="checkbox"
@@ -259,8 +289,8 @@ export const JsInputCheckbox = forwardRef<
           className="js-input-checkbox__native"
           checked={Boolean(currentValue)}
           disabled={disabled}
-          aria-invalid={isInvalid ? "true" : undefined}
-          aria-describedby={describedBy || undefined}
+          aria-invalid={resolvedAriaInvalid}
+          aria-describedby={mergedDescribedBy}
           onChange={(e) => {
             setCurrentValue(Boolean(e.target.checked));
             onChange?.(e);

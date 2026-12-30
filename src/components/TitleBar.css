@@ -28,10 +28,13 @@
 
 .js-title-bar__crumb:not(:last-child)::after {
   content: "/";
+  content: "/" / "";
   color: var(--js-color-text-muted);
 }
 
 .js-title-bar__crumb-link {
+  display: inline-flex;
+  align-items: center;
   color: var(--js-color-primary);
   text-decoration: none;
   font-weight: 500;
@@ -187,16 +190,33 @@
 }
 
 .js-title-bar--dark .js-title-bar__inner {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   color: var(--js-color-text-inverse);
 }
 
-.js-title-bar--dark .js-title-bar__crumb-link {
-  color: var(--js-color-primary-soft);
+.js-title-bar--dark:not(.js-title-bar--bg) {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
 }
 
-.js-title-bar--dark .js-title-bar__crumb-current,
-.js-title-bar--dark .js-title-bar__description {
+.js-title-bar--dark:not(.js-title-bar--bg) .js-title-bar__crumb-link {
+  color: var(--js-color-primary-dark-text);
+}
+
+.js-title-bar--dark:not(.js-title-bar--bg) .js-title-bar__crumb:not(:last-child)::after {
   color: var(--js-color-text-inverse-muted);
+}
+
+.js-title-bar--dark:not(.js-title-bar--bg) .js-title-bar__crumb-current,
+.js-title-bar--dark:not(.js-title-bar--bg) .js-title-bar__description {
+  color: var(--js-color-text-inverse-muted);
+}
+
+@media (pointer: coarse) {
+  .js-title-bar__crumb-link {
+    min-height: var(--js-touch-min);
+  }
 }
 
 @media (max-width: 600px) {

@@ -274,22 +274,30 @@ export function DemoJsAlert() {
         <div className="pg-stack">
           <JsAlert
             type="info"
+            role="note"
+            ariaLive="off"
             title="Information"
             message="A new version of **@steelmasterj/js-components-react** is available."
             parseMarkdown={true}
           />
           <JsAlert
             type="success"
+            role="note"
+            ariaLive="off"
             title="Changes Saved"
             message="Your workspace configuration has been updated."
           />
           <JsAlert
             type="warning"
+            role="note"
+            ariaLive="off"
             title="Storage Almost Full"
             message="You are using 90% of your allocated quota."
           />
           <JsAlert
             type="danger"
+            role="note"
+            ariaLive="off"
             title="Deployment Failed"
             message="Unable to reach the build server. Please try again."
           />
@@ -302,6 +310,8 @@ export function DemoJsAlert() {
           <JsAlert
             type="success"
             variant="solid"
+            role="note"
+            ariaLive="off"
             title="Solid Success Banner"
             message="High-emphasis feedback with accessible contrast."
           />
@@ -309,6 +319,8 @@ export function DemoJsAlert() {
             type="info"
             variant="outline"
             size="sm"
+            role="note"
+            ariaLive="off"
             hideIcon={true}
             title="Compact Outline (size=sm, hideIcon=true)"
             message="Compact inline notice without a leading icon."
@@ -316,6 +328,8 @@ export function DemoJsAlert() {
           <JsAlert
             type="warning"
             variant="outline"
+            role="note"
+            ariaLive="off"
             title="Outline Warning with JsNavItem Action"
             message="Review pending permissions before continuing."
             actions={({ dismiss }) => (
@@ -330,6 +344,8 @@ export function DemoJsAlert() {
             open={alertDismissibleOpen}
             onOpenChange={setAlertDismissibleOpen}
             type="info"
+            role="note"
+            ariaLive="off"
             dismissible={true}
             title="Dismissible Alert (Custom SVG Icon)"
             message="Click the close button to dismiss, or restore below."
@@ -361,6 +377,8 @@ export function DemoJsAlert() {
           <JsAlert
             type="info"
             theme="dark"
+            role="note"
+            ariaLive="off"
             title="Dark Info"
             message="AA-compliant contrast on dark surfaces."
           />
@@ -368,6 +386,8 @@ export function DemoJsAlert() {
             type="success"
             theme="dark"
             variant="soft"
+            role="note"
+            ariaLive="off"
             title="Dark Success"
             message="Build artifacts verified cleanly."
           />
@@ -375,6 +395,8 @@ export function DemoJsAlert() {
             type="danger"
             theme="dark"
             variant="outline"
+            role="note"
+            ariaLive="off"
             title="Dark Outline Danger"
             message="Session expired. Sign in again to continue."
           />

@@ -85,7 +85,12 @@ export function ComponentDocView() {
         <div className="pg-doc__overview">
           <div className="pg-stack">
             <h3 className="pg-doc__subhead">Quick Start</h3>
-            <pre className="pg-code-block">
+            <pre
+              className="pg-code-block"
+              tabIndex={0}
+              role="region"
+              aria-label={`${doc.name} usage code`}
+            >
               <code>{fullSnippet}</code>
             </pre>
           </div>

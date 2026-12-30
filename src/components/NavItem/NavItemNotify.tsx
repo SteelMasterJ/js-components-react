@@ -51,6 +51,10 @@ export function JsNavItemNotify({
       : "";
 
   const accessibleLabel = tipText || item.notifyLabel || "";
+  const needsSrLabel = Boolean(
+    accessibleLabel &&
+      (count > 0 || !item.notifyLabel || accessibleLabel !== item.notifyLabel)
+  );
 
   return (
     <span
@@ -63,12 +67,25 @@ export function JsNavItemNotify({
         .filter(Boolean)
         .join(" ")}
       title={tipText || undefined}
-      aria-label={accessibleLabel || undefined}
+      role={live ? "status" : undefined}
       aria-live={live ? "polite" : undefined}
     >
-      {count > 0 && <span className="js-nav-item-notify__count">{count}</span>}
+      {needsSrLabel && <span className="js-sr-only">{accessibleLabel}</span>}
+      {count > 0 && (
+        <span
+          className="js-nav-item-notify__count"
+          aria-hidden={needsSrLabel ? "true" : undefined}
+        >
+          {count}
+        </span>
+      )}
       {item.notifyLabel && (
-        <span className="js-nav-item-notify__label">{item.notifyLabel}</span>
+        <span
+          className="js-nav-item-notify__label"
+          aria-hidden={needsSrLabel ? "true" : undefined}
+        >
+          {item.notifyLabel}
+        </span>
       )}
       {icon != null
         ? icon

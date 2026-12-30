@@ -1,4 +1,8 @@
-import type { MouseEvent as ReactMouseEvent } from "react";
+import {
+  forwardRef,
+  type HTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { JsNavItem } from "./NavItem";
 import type {
   JsBtnSplitGrow,
@@ -11,7 +15,8 @@ import type {
 } from "../types";
 import "./BtnSplit.css";
 
-export interface JsBtnSplitProps {
+export interface JsBtnSplitProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "onClick" | "onToggle"> {
   items?: JsNavItemData[];
   ariaLabel?: string;
   size?: "xs" | "sm" | "md" | "lg";
@@ -30,60 +35,68 @@ export interface JsBtnSplitProps {
   className?: string;
 }
 
-export function JsBtnSplit({
-  items = [],
-  ariaLabel = "",
-  size = "md",
-  grow = "none",
-  parseMarkdown = "",
-  circle = false,
-  thumb = false,
-  spaced = false,
-  theme = "light",
-  dropSize = "auto",
-  dropTheme = "dark",
-  dropRight = true,
-  linkComponent,
-  onClick,
-  onToggle,
-  className = "",
-}: JsBtnSplitProps) {
-  const resolvedAriaLabel =
-    ariaLabel || `${items.length} ${items.length === 1 ? "action" : "actions"}`;
+export const JsBtnSplit = forwardRef<HTMLDivElement, JsBtnSplitProps>(
+  function JsBtnSplit(
+    {
+      items = [],
+      ariaLabel = "",
+      size = "md",
+      grow = "none",
+      parseMarkdown = "",
+      circle = false,
+      thumb = false,
+      spaced = false,
+      theme = "light",
+      dropSize = "auto",
+      dropTheme = "dark",
+      dropRight = true,
+      linkComponent,
+      onClick,
+      onToggle,
+      className = "",
+      ...rest
+    },
+    ref
+  ) {
+    const resolvedAriaLabel =
+      ariaLabel || `${items.length} ${items.length === 1 ? "action" : "actions"}`;
 
-  return (
-    <div
-      className={[
-        "js-btn-split",
-        `js-btn-split--grow-${grow}`,
-        spaced ? "js-btn-split--spaced" : "",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      role="group"
-      aria-label={resolvedAriaLabel}
-    >
-      {items.map((item, i) => (
-        <JsNavItem
-          key={item.id != null ? String(item.id) : String(i)}
-          className="js-btn-split__item"
-          item={item}
-          theme={item.theme || theme}
-          circle={Boolean(item.circle || circle)}
-          thumb={Boolean(item.thumb || thumb)}
-          size={item.size || size}
-          dropRight={item.dropRight !== undefined ? item.dropRight : dropRight}
-          dropTabs={Boolean(item.dropTabs)}
-          dropTabSelected={item.dropTabSelected ?? 0}
-          dropSize={item.dropSize || dropSize}
-          dropTheme={item.dropTheme || dropTheme}
-          parseMarkdown={item.parseMarkdown || parseMarkdown}
-          linkComponent={linkComponent}
-          onClick={(event, payload) => onClick?.(event, payload)}
-          onToggle={(open) => onToggle?.(open, item)}
-        />
-      ))}
-    </div>
-  );
-}
+    return (
+      <div
+        {...rest}
+        ref={ref}
+        className={[
+          "js-btn-split",
+          `js-btn-split--grow-${grow}`,
+          spaced ? "js-btn-split--spaced" : "",
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        role={rest.role ?? "group"}
+        aria-label={rest["aria-label"] ?? resolvedAriaLabel}
+      >
+        {items.map((item, i) => (
+          <JsNavItem
+            key={item.id != null ? String(item.id) : String(i)}
+            className="js-btn-split__item"
+            item={item}
+            theme={item.theme || theme}
+            circle={Boolean(item.circle || circle)}
+            thumb={Boolean(item.thumb || thumb)}
+            size={item.size || size}
+            dropRight={item.dropRight !== undefined ? item.dropRight : dropRight}
+            dropTabs={Boolean(item.dropTabs)}
+            dropTabSelected={item.dropTabSelected ?? 0}
+            dropSize={item.dropSize || dropSize}
+            dropTheme={item.dropTheme || dropTheme}
+            parseMarkdown={item.parseMarkdown || parseMarkdown}
+            linkComponent={linkComponent}
+            onClick={(event, payload) => onClick?.(event, payload)}
+            onToggle={(open) => onToggle?.(open, item)}
+          />
+        ))}
+      </div>
+    );
+  }
+);

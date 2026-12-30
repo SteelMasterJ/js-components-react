@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 
 export interface UseControllableStateOptions<T> {
   value?: T;
@@ -20,22 +21,29 @@ export function useControllableState<T>({
   const current = isControlled ? value : uncontrolled;
 
   const currentRef = useRef(current);
-  currentRef.current = current;
-
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+
+  useIsomorphicLayoutEffect(() => {
+    currentRef.current = current;
+  }, [current]);
+
+  useIsomorphicLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   const setValue = useCallback(
     (next: T | ((prev: T) => T)) => {
+      const prev = currentRef.current;
       const resolved =
         typeof next === "function"
-          ? (next as (prev: T) => T)(currentRef.current)
+          ? (next as (prev: T) => T)(prev)
           : next;
 
       if (!isControlled) {
+        currentRef.current = resolved;
         setUncontrolled(resolved);
       }
-      if (!Object.is(resolved, currentRef.current)) {
+      if (!Object.is(resolved, prev)) {
         onChangeRef.current?.(resolved);
       }
     },

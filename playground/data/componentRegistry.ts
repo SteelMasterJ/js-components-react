@@ -509,7 +509,7 @@ export const COMPONENT_DOCS: ComponentDocEntry[] = [
       { name: "backgroundImage / primaryAction", type: "mixed", defaultVal: "—", desc: "Hero card features." },
     ],
     callbacks: [{ name: "onActionClick", signature: "(event, item) => void", desc: "Fired when primaryAction is clicked." }],
-    slots: [{ name: "header / headerLeft / headerRight / footerContent / children", type: "ReactNode", desc: "Panel regions." }],
+    slots: [{ name: "above / header / headerLeft / headerRight / subActions / footerContent / children", type: "ReactNode", desc: "Panel regions." }],
     demoComponent: DemoJsPanel,
   },
   {

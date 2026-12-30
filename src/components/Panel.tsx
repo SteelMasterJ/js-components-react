@@ -1,10 +1,12 @@
 import {
+  forwardRef,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
   type CSSProperties,
+  type HTMLAttributes,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
@@ -12,7 +14,12 @@ import { JsIcon, renderIconProp } from "./Icon";
 import { JsMarkdown } from "./Markdown";
 import { JsNavItem } from "./NavItem";
 import { JsPanelScrollContext } from "../context/JsPanelScrollContext";
-import { resolveHref, useJsConfig } from "../context/JsProvider";
+import {
+  resolveHref,
+  resolveSafeHref,
+  useJsConfig,
+} from "../context/JsProvider";
+import { isSafeUrl, sanitizeCssUrl } from "../utils/sanitize";
 import type {
   JsCompactSize,
   JsHeadingLevel,
@@ -27,7 +34,8 @@ import type {
 } from "../types";
 import "./Panel.css";
 
-export interface JsPanelProps {
+export interface JsPanelProps
+  extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   as?: JsPanelAs;
   headingLevel?: JsHeadingLevel;
   title?: string;
@@ -79,59 +87,65 @@ export interface JsPanelProps {
   children?: ReactNode;
 }
 
-export function JsPanel({
-  as = "section",
-  headingLevel = 2,
-  title = "",
-  titleTestId = "",
-  titleDark = false,
-  titleSize = "md",
-  aboveNote = "",
-  banner = "",
-  bannerDark = true,
-  notify = "",
-  notifyDark = true,
-  footer = null,
-  icon = "",
-  img = "",
-  imgAlt = "",
-  titleBackgroundTransparent = false,
-  parseMarkdown = "",
-  height = "md",
-  scroll = true,
-  compact = false,
-  scrollbars = false,
-  scrollHint = true,
-  backgroundImage = "",
-  backgroundImagePadded = false,
-  backgroundImageCentered = false,
-  backgroundImageShadeTop = false,
-  backgroundImageZoom = false,
-  backgroundColor = "",
-  backgroundImageSize = null,
-  backgroundPositionLeft = false,
-  backgroundPositionRight = false,
-  primaryAction = null,
-  primaryActionHover = false,
-  primaryActionCoverLink = false,
-  caption = null,
-  span = "1",
-  above,
-  header,
-  headerLeft,
-  headerRight,
-  subActions,
-  footerContent,
-  linkComponent: linkComponentProp,
-  onActionClick,
-  className = "",
-  children,
-}: JsPanelProps) {
+export const JsPanel = forwardRef<HTMLElement, JsPanelProps>(function JsPanel(
+  {
+    as = "section",
+    headingLevel = 2,
+    title = "",
+    titleTestId = "",
+    titleDark = false,
+    titleSize = "md",
+    aboveNote = "",
+    banner = "",
+    bannerDark = false,
+    notify = "",
+    notifyDark = false,
+    footer = null,
+    icon = "",
+    img = "",
+    imgAlt,
+    titleBackgroundTransparent = false,
+    parseMarkdown = "",
+    height = "md",
+    scroll = true,
+    compact = false,
+    scrollbars = false,
+    scrollHint = true,
+    backgroundImage = "",
+    backgroundImagePadded = false,
+    backgroundImageCentered = false,
+    backgroundImageShadeTop = false,
+    backgroundImageZoom = false,
+    backgroundColor = "",
+    backgroundImageSize = null,
+    backgroundPositionLeft = false,
+    backgroundPositionRight = false,
+    primaryAction = null,
+    primaryActionHover = false,
+    primaryActionCoverLink = false,
+    caption = null,
+    span = "1",
+    above,
+    header,
+    headerLeft,
+    headerRight,
+    subActions,
+    footerContent,
+    linkComponent: linkComponentProp,
+    onActionClick,
+    className = "",
+    style,
+    id,
+    children,
+    ...rest
+  },
+  forwardedRef
+) {
   const config = useJsConfig();
   const LinkComp = linkComponentProp ?? config.linkComponent;
 
   const reactId = useId();
-  const panelId = `js-panel-${reactId}`;
+  const panelId = id ?? `js-panel-${reactId}`;
   const titleId = `js-panel-title-${reactId}`;
   const contentRef = useRef<HTMLDivElement | null>(null);
 
@@ -189,7 +203,7 @@ export function JsPanel({
   const hasTitleBar = Boolean(
     icon || img || title || headerLeft || headerRight || subActions
   );
-  const resolvedImgAlt = imgAlt || (title ? "" : "Panel image");
+  const resolvedImgAlt = typeof imgAlt === "string" ? imgAlt : "";
   const isCenteredAction = Boolean(
     primaryAction && (primaryAction.circle || primaryAction.pill)
   );
@@ -202,12 +216,15 @@ export function JsPanel({
         ? `span ${span}`
         : undefined;
 
-  const rootStyle: CSSProperties = {};
+  const rootStyle: CSSProperties & { "--js-panel-span"?: string } = {
+    ...style,
+  };
   if (backgroundColor) rootStyle.backgroundColor = backgroundColor;
-  if (spanVal) rootStyle.gridColumn = spanVal;
+  if (spanVal) rootStyle["--js-panel-span"] = spanVal;
 
+  const safeBgUrl = sanitizeCssUrl(backgroundImage);
   const bgImageStyle: CSSProperties = {
-    backgroundImage: `url("${String(backgroundImage).replace(/"/g, '\\"')}")`,
+    ...(safeBgUrl ? { backgroundImage: safeBgUrl } : undefined),
     ...(backgroundImageSize
       ? { backgroundSize: `${backgroundImageSize}px` }
       : undefined),
@@ -229,7 +246,7 @@ export function JsPanel({
     footer && (footer.ext === "_blank" || footer.linkExt)
   );
 
-  const RootTag = as;
+  const RootTag = as as "section";
   const HeadingTag = `h${Math.min(6, Math.max(1, headingLevel))}` as
     | "h1"
     | "h2"
@@ -271,11 +288,32 @@ export function JsPanel({
     ]
       .filter(Boolean)
       .join(" ");
+
+    const safeExt =
+      caption.linkExt && isSafeUrl(caption.linkExt)
+        ? caption.linkExt.trim()
+        : null;
+    const hasLink = Boolean(caption.link || caption.linkExt);
+    const safeInternal = caption.link ? resolveSafeHref(caption.link) : null;
+    const isInteractive = Boolean(
+      safeExt ||
+        safeInternal ||
+        (caption.link && typeof caption.link === "object" && LinkComp)
+    );
+
     const inner = (
       <span className="js-panel__caption-text">
-        <JsMarkdown parse={shouldParse("caption")} val={caption.label} />
+        <JsMarkdown
+          parse={shouldParse("caption")}
+          allowLinks={!isInteractive}
+          val={caption.label}
+        />
       </span>
     );
+
+    if (!hasLink || !isInteractive) {
+      return <div className={captionClasses}>{inner}</div>;
+    }
 
     if (caption.link && !caption.linkExt && LinkComp) {
       return (
@@ -291,9 +329,7 @@ export function JsPanel({
 
     return (
       <a
-        href={
-          caption.linkExt || (caption.link ? resolveHref(caption.link) : undefined)
-        }
+        href={safeExt || safeInternal || "#"}
         target={captionIsExternal ? "_blank" : undefined}
         rel={captionIsExternal ? "noopener noreferrer" : undefined}
         className={captionClasses}
@@ -305,14 +341,29 @@ export function JsPanel({
 
   const renderFooterLink = () => {
     if (!footer) return null;
+    const safeExt =
+      footer.linkExt && isSafeUrl(footer.linkExt)
+        ? footer.linkExt.trim()
+        : null;
+    const safeInternal = footer.link ? resolveSafeHref(footer.link) : null;
+    const isInteractive = Boolean(
+      safeExt ||
+        safeInternal ||
+        (footer.link && typeof footer.link === "object" && LinkComp)
+    );
+
     const inner = (
       <>
         {renderIconProp(footer.icon)}
-        <JsMarkdown parse={shouldParse("footer")} val={footer.label} />
+        <JsMarkdown
+          parse={shouldParse("footer")}
+          allowLinks={!isInteractive}
+          val={footer.label}
+        />
       </>
     );
 
-    if (footer.link && !footer.linkExt && LinkComp) {
+    if (isInteractive && footer.link && !footer.linkExt && LinkComp) {
       return (
         <LinkComp
           to={footer.link}
@@ -324,10 +375,10 @@ export function JsPanel({
       );
     }
 
-    if (footer.link || footer.linkExt) {
+    if (isInteractive && (safeExt || safeInternal)) {
       return (
         <a
-          href={footer.linkExt || (footer.link ? resolveHref(footer.link) : undefined)}
+          href={safeExt || safeInternal || "#"}
           target={footerIsExternal ? "_blank" : undefined}
           rel={footerIsExternal ? "noopener noreferrer" : undefined}
           className="js-panel__footer-link"
@@ -345,17 +396,22 @@ export function JsPanel({
     );
   };
 
+  const rootAriaLabelledBy =
+    rest["aria-labelledby"] ?? (as !== "div" && title ? titleId : undefined);
+
   return (
     <JsPanelScrollContext.Provider value={setScrollHints}>
       <RootTag
+        {...rest}
+        ref={forwardedRef}
         id={panelId}
-        aria-labelledby={title ? titleId : undefined}
+        aria-labelledby={rootAriaLabelledBy}
         className={[
           "js-panel",
           primaryActionCoverLink ? "js-panel--cover-link" : "",
           primaryActionHover ? "js-panel--hover" : "",
           compact ? "js-panel--compact" : "",
-          backgroundImage ? "js-panel--has-bg" : "",
+          safeBgUrl ? "js-panel--has-bg" : "",
           isCenteredAction ? "js-panel--centered-action" : "",
           className,
         ]
@@ -382,7 +438,7 @@ export function JsPanel({
           </div>
         )}
 
-        {backgroundImage && (
+        {safeBgUrl && (
           <div className="js-panel__bg" aria-hidden="true">
             <div
               className={[
@@ -487,7 +543,9 @@ export function JsPanel({
             role={isScrollableContainer ? "region" : undefined}
             aria-label={
               isScrollableContainer
-                ? title || "Scrollable panel content"
+                ? title
+                  ? `${title} content`
+                  : "Scrollable panel content"
                 : undefined
             }
             className={[
@@ -560,4 +618,4 @@ export function JsPanel({
       </RootTag>
     </JsPanelScrollContext.Provider>
   );
-}
+});

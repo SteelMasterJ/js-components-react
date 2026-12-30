@@ -47,4 +47,8 @@
     flex-wrap: wrap;
     row-gap: var(--js-space-1);
   }
+
+  .js-btn-split--grow-all > .js-btn-split__item {
+    flex: 1 1 auto;
+  }
 }

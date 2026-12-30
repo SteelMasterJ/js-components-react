@@ -45,12 +45,57 @@
 }
 
 .js-toast-item {
+  --js-toast-progress-color: var(--js-color-info-text);
   position: relative;
   pointer-events: auto;
   border-radius: var(--js-radius-md);
   box-shadow: var(--js-shadow-lg);
   overflow: hidden;
   animation: js-toast-in var(--js-transition-base) ease;
+}
+
+.js-toast-item--info {
+  --js-toast-progress-color: var(--js-color-info-text);
+}
+
+.js-toast-item--success {
+  --js-toast-progress-color: var(--js-color-success-text);
+}
+
+.js-toast-item--warning {
+  --js-toast-progress-color: var(--js-color-warning-text-strong);
+}
+
+.js-toast-item--danger {
+  --js-toast-progress-color: var(--js-color-danger-text);
+}
+
+.js-toast-item--solid {
+  --js-toast-progress-color: var(--js-color-text-inverse);
+}
+
+.js-toast-item--solid.js-toast-item--warning {
+  --js-toast-progress-color: var(--js-color-warning-text);
+}
+
+.js-toast-item--dark.js-toast-item--soft.js-toast-item--info,
+.js-toast-item--dark.js-toast-item--outline.js-toast-item--info {
+  --js-toast-progress-color: var(--js-color-info-dark-text);
+}
+
+.js-toast-item--dark.js-toast-item--soft.js-toast-item--success,
+.js-toast-item--dark.js-toast-item--outline.js-toast-item--success {
+  --js-toast-progress-color: var(--js-color-success-dark-text);
+}
+
+.js-toast-item--dark.js-toast-item--soft.js-toast-item--warning,
+.js-toast-item--dark.js-toast-item--outline.js-toast-item--warning {
+  --js-toast-progress-color: var(--js-color-warning-dark-text);
+}
+
+.js-toast-item--dark.js-toast-item--soft.js-toast-item--danger,
+.js-toast-item--dark.js-toast-item--outline.js-toast-item--danger {
+  --js-toast-progress-color: var(--js-color-danger-dark-text);
 }
 
 .js-toast-alert {
@@ -63,8 +108,8 @@
   right: 0;
   bottom: 0;
   height: 3px;
-  background-color: currentColor;
-  opacity: 0.45;
+  background-color: var(--js-toast-progress-color);
+  opacity: 0.55;
   transform-origin: left center;
   animation: js-toast-progress var(--js-toast-duration, 5000ms) linear forwards;
   pointer-events: none;

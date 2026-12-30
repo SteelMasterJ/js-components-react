@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { isSafeUrl } from "../utils/sanitize";
 import type { JsLinkComponent } from "../types";
 
 export interface JsProviderValue {
@@ -29,12 +30,23 @@ export function useJsConfig(): JsProviderValue {
   return useContext(JsConfigContext);
 }
 
+export function resolveSafeHref(
+  dest: string | Record<string, unknown> | undefined
+): string | null {
+  if (!dest) return null;
+  const raw =
+    typeof dest === "string"
+      ? dest
+      : typeof dest.path === "string"
+        ? dest.path
+        : typeof dest.pathname === "string"
+          ? dest.pathname
+          : "";
+  return raw && isSafeUrl(raw) ? raw.trim() : null;
+}
+
 export function resolveHref(
   dest: string | Record<string, unknown> | undefined
 ): string {
-  if (!dest) return "#";
-  if (typeof dest === "string") return dest;
-  if (typeof dest.path === "string") return dest.path;
-  if (typeof dest.pathname === "string") return dest.pathname;
-  return "#";
+  return resolveSafeHref(dest) ?? "#";
 }

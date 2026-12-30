@@ -138,6 +138,7 @@ export interface JsNavItemData {
   arrow?: boolean;
   ariaExpanded?: boolean;
   ariaControls?: string;
+  ariaPressed?: boolean;
   kabob?: boolean;
   active?: boolean;
   disabled?: boolean;

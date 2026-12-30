@@ -44,12 +44,17 @@
 }
 
 .js-drop__panel {
+  box-sizing: border-box;
   min-width: 11.5rem;
   max-width: calc(100vw - 1.5rem);
   padding: var(--js-space-2);
   border-radius: var(--js-radius-md);
   box-shadow: var(--js-shadow-md);
   text-align: left;
+}
+
+.js-drop:not(.js-drop--triggered) .js-drop__panel {
+  max-width: 100%;
 }
 
 .js-drop__panel--floating {
@@ -70,6 +75,8 @@
 }
 
 .js-drop__panel--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
   background-color: var(--js-color-surface-dark);
   color: var(--js-color-text-inverse);
   border: 1px solid var(--js-color-divider-dark);
@@ -79,6 +86,10 @@
   background-color: var(--js-color-surface);
   color: var(--js-color-text);
   border: 1px solid var(--js-color-border);
+}
+
+.js-drop__panel--min {
+  min-width: unset;
 }
 
 .js-drop__panel--sm {

@@ -1,10 +1,14 @@
 import {
+  forwardRef,
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent as ReactFormEvent,
+  type FormHTMLAttributes,
 } from "react";
 import { JsAlert } from "./Alert";
 import { renderIconProp } from "./Icon";
@@ -23,6 +27,7 @@ import type {
   JsFormSchema,
   JsFormStatus,
   JsFormSubmitEntry,
+  JsHeadingLevel,
   JsInputOption,
   JsParseMarkdown,
   JsRadioOption,
@@ -39,9 +44,15 @@ interface FormValidationError {
   error: string;
 }
 
+interface FieldDefaultSnapshot {
+  value: unknown;
+  hide: boolean | undefined;
+}
+
 const EMPTY_SCHEMA: JsFormSchema = { steps: [], items: [] };
 
-export interface JsFormProps {
+export interface JsFormProps
+  extends Omit<FormHTMLAttributes<HTMLFormElement>, "onSubmit" | "onReset"> {
   schema?: JsFormSchema;
   defaultSchema?: JsFormSchema;
   onSchemaChange?: (schema: JsFormSchema) => void;
@@ -50,6 +61,7 @@ export interface JsFormProps {
   onStepChange?: (stepIndex: number) => void;
   onFieldChange?: (detail: JsFormFieldChangeDetail) => void;
   onDismissStatus?: () => void;
+  headingLevel?: JsHeadingLevel;
   buttonsSticky?: boolean;
   size?: JsControlSize;
   submitButtonLabel?: string;
@@ -64,6 +76,31 @@ export interface JsFormProps {
   status?: JsFormStatus | null;
   submitting?: boolean;
   className?: string;
+}
+
+function captureFieldDefaults(items: JsFormField[]): FieldDefaultSnapshot[] {
+  return items.map((item) => {
+    if (item.header || item.type === "alert") {
+      return { value: undefined, hide: item.hide };
+    }
+    return {
+      value: Array.isArray(item.value) ? [...item.value] : item.value,
+      hide: item.hide,
+    };
+  });
+}
+
+function resolveResetValue(
+  item: JsFormField,
+  def: unknown
+): unknown {
+  if (def !== undefined) {
+    return Array.isArray(def) ? [...def] : def;
+  }
+  if (item.type === "checkbox") {
+    return Array.isArray(item.items) && item.items.length > 0 ? [] : false;
+  }
+  return "";
 }
 
 function applyActionsToItems(
@@ -87,30 +124,35 @@ function applyActionsToItems(
   );
 }
 
-export function JsForm({
-  schema: schemaProp,
-  defaultSchema = EMPTY_SCHEMA,
-  onSchemaChange,
-  onSubmit,
-  onReset,
-  onStepChange,
-  onFieldChange,
-  onDismissStatus,
-  buttonsSticky = false,
-  size = "md",
-  submitButtonLabel = "Submit",
-  nextButtonLabel = "Next",
-  backButtonLabel = "Back",
-  resetButtonLabel = "Reset",
-  resetButton = true,
-  resetOnSubmit = false,
-  novalidate = false,
-  theme = "light",
-  parseMarkdown = "",
-  status = null,
-  submitting = false,
-  className = "",
-}: JsFormProps) {
+export const JsForm = forwardRef<HTMLFormElement, JsFormProps>(function JsForm(
+  {
+    schema: schemaProp,
+    defaultSchema = EMPTY_SCHEMA,
+    onSchemaChange,
+    onSubmit,
+    onReset,
+    onStepChange,
+    onFieldChange,
+    onDismissStatus,
+    headingLevel = 3,
+    buttonsSticky = false,
+    size = "md",
+    submitButtonLabel = "Submit",
+    nextButtonLabel = "Next",
+    backButtonLabel = "Back",
+    resetButtonLabel = "Reset",
+    resetButton = true,
+    resetOnSubmit = false,
+    novalidate = false,
+    theme = "light",
+    parseMarkdown = "",
+    status = null,
+    submitting = false,
+    className = "",
+    ...rest
+  },
+  ref
+) {
   const [currentSchema, setCurrentSchema] = useControllableState<JsFormSchema>({
     value: schemaProp,
     defaultValue: defaultSchema,
@@ -126,13 +168,15 @@ export function JsForm({
     [currentSchema]
   );
 
-  const defaultValuesRef = useRef<unknown[] | null>(null);
-  if (defaultValuesRef.current === null) {
-    defaultValuesRef.current = items.map((item) => {
-      if (item.header || item.type === "alert") return undefined;
-      return Array.isArray(item.value) ? [...item.value] : item.value;
-    });
-  }
+  const [initialDefaults, setInitialDefaults] = useState<FieldDefaultSnapshot[]>(
+    () => captureFieldDefaults(items)
+  );
+
+  useEffect(() => {
+    if (initialDefaults.length === 0 && items.length > 0) {
+      setInitialDefaults(captureFieldDefaults(items));
+    }
+  }, [initialDefaults.length, items]);
 
   const [errors, setErrors] = useState<FormValidationError[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
@@ -151,6 +195,13 @@ export function JsForm({
   }, [currentSchema]);
 
   const totalSteps = normalizedSteps.length;
+  const safeStep = Math.min(currentStep, Math.max(0, totalSteps - 1));
+
+  useEffect(() => {
+    if (currentStep > totalSteps - 1) {
+      setCurrentStep(Math.max(0, totalSteps - 1));
+    }
+  }, [currentStep, totalSteps]);
 
   const stepBuckets = useMemo(() => {
     const buckets: number[][] = [];
@@ -168,8 +219,8 @@ export function JsForm({
     return buckets;
   }, [normalizedSteps, items.length]);
 
-  const activeStepMeta = normalizedSteps[currentStep] || null;
-  const activeStepItemIndices = stepBuckets[currentStep] || [];
+  const activeStepMeta = normalizedSteps[safeStep] || null;
+  const activeStepItemIndices = stepBuckets[safeStep] || [];
 
   const fieldDomId = useCallback(
     (idx: number) => {
@@ -184,11 +235,14 @@ export function JsForm({
     if (typeof document === "undefined") return;
     const el = document.getElementById(domId);
     if (!el) return;
-    if (["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(el.tagName)) {
+    if (
+      ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(el.tagName) &&
+      !el.hasAttribute("disabled")
+    ) {
       el.focus();
     } else {
       const input = el.querySelector<HTMLElement>(
-        "input, select, textarea, button"
+        "input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)"
       );
       input?.focus();
     }
@@ -308,13 +362,17 @@ export function JsForm({
             break;
           }
           const pat = rule.pat ?? rule.pattern;
-          if (
-            pat !== undefined &&
-            typeof val === "string" &&
-            !new RegExp(pat).test(val)
-          ) {
-            recordError(idx, item, rule.message || "Invalid format");
-            break;
+          if (pat !== undefined && typeof val === "string") {
+            let regex: RegExp | null = null;
+            try {
+              regex = pat instanceof RegExp ? pat : new RegExp(pat);
+            } catch {
+              regex = null;
+            }
+            if (regex && !regex.test(val)) {
+              recordError(idx, item, rule.message || "Invalid format");
+              break;
+            }
           }
         }
       }
@@ -338,9 +396,9 @@ export function JsForm({
   };
 
   const handleNext = () => {
-    if (!novalidate && !validateStep(currentStep)) return;
-    if (currentStep < totalSteps - 1) {
-      const nextStep = currentStep + 1;
+    if (!novalidate && !validateStep(safeStep)) return;
+    if (safeStep < totalSteps - 1) {
+      const nextStep = safeStep + 1;
       setCurrentStep(nextStep);
       setErrors([]);
       onStepChange?.(nextStep);
@@ -348,8 +406,8 @@ export function JsForm({
   };
 
   const handleBack = () => {
-    if (currentStep > 0) {
-      const prevStep = currentStep - 1;
+    if (safeStep > 0) {
+      const prevStep = safeStep - 1;
       setCurrentStep(prevStep);
       setErrors([]);
       onStepChange?.(prevStep);
@@ -357,28 +415,38 @@ export function JsForm({
   };
 
   const handleReset = () => {
-    const defaults = defaultValuesRef.current || [];
     const nextItems = items.map((item, idx) => {
-      if (item.header || item.type === "alert") return item;
-      const def = defaults[idx];
+      const snap = initialDefaults[idx];
+      if (item.header || item.type === "alert") {
+        return snap !== undefined ? { ...item, hide: snap.hide } : item;
+      }
       return {
         ...item,
         invalid: false,
         error: "",
-        value: Array.isArray(def) ? [...def] : (def ?? ""),
+        hide: snap !== undefined ? snap.hide : item.hide,
+        value: resolveResetValue(item, snap?.value),
       };
     });
+    const prevStep = safeStep;
     setErrors([]);
     setCurrentStep(0);
     setInternalSubmitting(false);
     setCurrentSchema({ ...currentSchema, items: nextItems });
+    if (prevStep !== 0) {
+      onStepChange?.(0);
+    }
     onReset?.();
   };
 
   const handleSubmit = (event: ReactFormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
-    if (!novalidate && !validateStep(currentStep)) return;
+    if (safeStep < totalSteps - 1) {
+      handleNext();
+      return;
+    }
+    if (!novalidate && !validateStep(safeStep)) return;
 
     setInternalSubmitting(true);
     const payload: JsFormSubmitEntry[] = items
@@ -395,12 +463,29 @@ export function JsForm({
     }
   };
 
+  const clampedStepLevel = Math.min(6, Math.max(1, headingLevel));
+  const StepHeadingTag = `h${clampedStepLevel}` as
+    | "h1"
+    | "h2"
+    | "h3"
+    | "h4"
+    | "h5"
+    | "h6";
+  const SectionHeadingTag = `h${Math.min(6, clampedStepLevel + 1)}` as
+    | "h2"
+    | "h3"
+    | "h4"
+    | "h5"
+    | "h6";
+
   return (
     <form
+      {...rest}
+      ref={ref}
       className={["js-form", `js-form--${theme}`, className]
         .filter(Boolean)
         .join(" ")}
-      noValidate={novalidate}
+      noValidate={true}
       aria-busy={isSubmitting ? "true" : undefined}
       onSubmit={handleSubmit}
     >
@@ -453,7 +538,9 @@ export function JsForm({
         <header className="js-form__header">
           <div className="js-form__step-bar">
             {activeStepMeta.label && (
-              <h3 className="js-form__step-title">{activeStepMeta.label}</h3>
+              <StepHeadingTag className="js-form__step-title">
+                {activeStepMeta.label}
+              </StepHeadingTag>
             )}
             {totalSteps > 1 && (
               <ol className="js-form__steps" aria-label="Form steps">
@@ -462,20 +549,20 @@ export function JsForm({
                     key={sIdx}
                     className={[
                       "js-form__step-dot",
-                      sIdx === currentStep ? "js-form__step-dot--active" : "",
-                      sIdx < currentStep ? "js-form__step-dot--done" : "",
+                      sIdx === safeStep ? "js-form__step-dot--active" : "",
+                      sIdx < safeStep ? "js-form__step-dot--done" : "",
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    aria-current={sIdx === currentStep ? "step" : undefined}
+                    aria-current={sIdx === safeStep ? "step" : undefined}
                     title={stepMeta.label || `Step ${sIdx + 1}`}
                   >
                     <span className="js-sr-only">
                       Step {sIdx + 1}
                       {stepMeta.label ? `: ${stepMeta.label}` : ""}
-                      {sIdx === currentStep
+                      {sIdx === safeStep
                         ? " (current)"
-                        : sIdx < currentStep
+                        : sIdx < safeStep
                           ? " (completed)"
                           : ""}
                     </span>
@@ -508,20 +595,23 @@ export function JsForm({
               if (!item || item.hide) return null;
               const domId = fieldDomId(idx);
               const CustomFieldComp = item.component;
+              const fieldStyle: CSSProperties & { "--js-form-span"?: string } = {
+                "--js-form-span": item.span || "1 / -1",
+              };
 
               return (
                 <div
                   key={item.name || idx}
                   className="js-form__field"
-                  style={{ gridColumn: item.span || "1 / -1" }}
+                  style={fieldStyle}
                 >
                   {item.header ? (
-                    <div className="js-form__section-header">
+                    <SectionHeadingTag className="js-form__section-header">
                       <JsMarkdown
                         val={item.label || ""}
                         parse={Boolean(item.parseMarkdown || parseMarkdown)}
                       />
-                    </div>
+                    </SectionHeadingTag>
                   ) : item.type === "alert" ? (
                     <JsAlert
                       type={item.alertType || item.status || "info"}
@@ -656,7 +746,7 @@ export function JsForm({
             />
           )}
           <span className="js-form__spacer" aria-hidden="true" />
-          {currentStep > 0 && (
+          {safeStep > 0 && (
             <JsNavItem
               theme="light"
               size="sm"
@@ -668,7 +758,7 @@ export function JsForm({
               }}
             />
           )}
-          {currentStep < totalSteps - 1 ? (
+          {safeStep < totalSteps - 1 ? (
             <JsNavItem
               theme="blue"
               size="sm"
@@ -695,4 +785,4 @@ export function JsForm({
       </div>
     </form>
   );
-}
+});

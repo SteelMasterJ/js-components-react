@@ -18,7 +18,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "@steelmasterj/js-components-react": ["src/index.ts"]
+      "@steelmasterj/js-components-react": ["src/index.ts"],
+      "@steelmasterj/js-components-react/style.css": ["src/styles/index.css"]
     },
     "types": ["vitest/globals", "@testing-library/jest-dom", "node"]
   },

@@ -320,7 +320,7 @@ const INITIAL_DEMO_FORM: JsFormSchema = {
       alertType: "info",
       title: "Inline Form Alert",
       message:
-        "Schema items with `type: 'alert'` render JsAlert directly inside a step without affecting submission data.",
+        "Schema items with **type: 'alert'** render JsAlert directly inside a step without affecting submission data.",
       parseMarkdown: true,
     },
   ],
@@ -405,7 +405,13 @@ export function DemoJsForm({ full = true }: DemoJsFormProps) {
         {formSubmittedPayload && (
           <div className="pg-submit-result" role="status" aria-live="polite">
             <strong>Submitted payload:</strong>
-            <pre>{JSON.stringify(formSubmittedPayload, null, 2)}</pre>
+            <pre
+              tabIndex={0}
+              role="region"
+              aria-label="Submitted form payload"
+            >
+              {JSON.stringify(formSubmittedPayload, null, 2)}
+            </pre>
           </div>
         )}
       </div>

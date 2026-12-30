@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { JsAlert } from "../src/components/Alert";
 import { JsToast } from "../src/components/Toast";
@@ -21,6 +21,7 @@ function ProviderToastTrigger() {
 describe("Feedback Components (Alert & Toast)", () => {
   afterEach(() => {
     toast.clear();
+    vi.useRealTimers();
   });
 
   it("JsAlert renders semantic roles and dismisses cleanly", async () => {
@@ -43,19 +44,55 @@ describe("Feedback Components (Alert & Toast)", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("JsToast supports imperative global toast helper", async () => {
+  it("JsToast mounts persistent live region, deduplicates IDs, and supports imperative toast helper", async () => {
     const user = userEvent.setup();
     render(<JsToast autoDismiss={false} />);
 
+    // Live region exists before first toast arrives
+    expect(screen.getByRole("region", { name: "Notifications" })).toBeInTheDocument();
+
     act(() => {
-      toast.info("Global notification", { title: "Heads up" });
+      toast.info("First version", { id: "dup-id", title: "Heads up" });
+      toast.info("Global notification", { id: "dup-id", title: "Heads up" });
     });
 
+    expect(screen.queryByText("First version")).not.toBeInTheDocument();
     expect(screen.getByText("Global notification")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Dismiss notification" })
     );
     expect(screen.queryByText("Global notification")).not.toBeInTheDocument();
+  });
+
+  it("JsToast auto-dismisses on timer and tracks hover and focus pause independently", () => {
+    vi.useFakeTimers();
+    render(<JsToast duration={1000} />);
+
+    act(() => {
+      toast.info("Timed toast");
+    });
+
+    const toastItem = screen.getByText("Timed toast").closest(".js-toast-item") as HTMLElement;
+    expect(toastItem).toBeInTheDocument();
+
+    // Hover and focus simultaneously
+    fireEvent.mouseEnter(toastItem);
+    const closeBtn = screen.getByRole("button", { name: "Dismiss notification" });
+    fireEvent.focus(closeBtn);
+
+    // Mouse leaves while still focused -> must stay paused!
+    fireEvent.mouseLeave(toastItem);
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(screen.getByText("Timed toast")).toBeInTheDocument();
+
+    // Blur resumes timer -> dismisses after remaining duration
+    fireEvent.blur(closeBtn, { relatedTarget: document.body });
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(screen.queryByText("Timed toast")).not.toBeInTheDocument();
   });
 
   it("JsToast works isolated inside JsToastProvider with useToast()", async () => {

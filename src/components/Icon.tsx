@@ -1,9 +1,16 @@
-import { isValidElement, type CSSProperties, type ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import { getBuiltinIconPath } from "../utils/icons";
 import type { JsIconProp } from "../types";
 import "./Icon.css";
 
-export interface JsIconProps {
+export interface JsIconProps
+  extends Omit<HTMLAttributes<HTMLSpanElement>, "color"> {
   name?: string;
   iconClass?: string;
   color?: string;
@@ -23,8 +30,13 @@ export function JsIcon({
   className = "",
   style,
   children,
+  ...rest
 }: JsIconProps) {
   const builtinPath = getBuiltinIconPath(name);
+  if (children == null && !builtinPath && !iconClass) {
+    return null;
+  }
+
   const mergedStyle: CSSProperties | undefined =
     color || style ? { ...(color ? { color } : undefined), ...style } : undefined;
   const classes = [
@@ -37,11 +49,12 @@ export function JsIcon({
 
   return (
     <span
+      {...rest}
       className={classes}
       style={mergedStyle}
-      role={label ? "img" : undefined}
-      aria-label={label || undefined}
-      aria-hidden={label ? undefined : "true"}
+      role={label ? "img" : rest.role}
+      aria-label={label || rest["aria-label"]}
+      aria-hidden={label || rest["aria-label"] ? undefined : "true"}
     >
       {children != null ? (
         children
@@ -59,9 +72,9 @@ export function JsIcon({
         >
           <path d={builtinPath} />
         </svg>
-      ) : iconClass ? (
+      ) : (
         <span className={iconClass} aria-hidden="true" />
-      ) : null}
+      )}
     </span>
   );
 }
@@ -86,8 +99,17 @@ export function renderIconProp(
       />
     );
   }
-  if (isValidElement(icon) && icon.type === JsIcon) {
-    return icon;
+  if (isValidElement<JsIconProps>(icon) && icon.type === JsIcon) {
+    const existingProps = icon.props;
+    const mergedClassName = [existingProps.className, opts.className]
+      .filter(Boolean)
+      .join(" ");
+    return cloneElement(icon, {
+      color: existingProps.color ?? opts.color,
+      label: existingProps.label ?? opts.label,
+      spin: existingProps.spin ?? opts.spin,
+      className: mergedClassName || undefined,
+    });
   }
   return (
     <JsIcon
