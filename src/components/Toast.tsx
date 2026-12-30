@@ -362,6 +362,7 @@ export const JsToast = forwardRef<HTMLDivElement, JsToastProps>(function JsToast
     event: ReactKeyboardEvent<HTMLDivElement>
   ) => {
     if (event.key === "Escape") {
+      event.preventDefault();
       event.stopPropagation();
       dismissToast(item);
     }
@@ -383,6 +384,106 @@ export const JsToast = forwardRef<HTMLDivElement, JsToastProps>(function JsToast
     onAction?.(item);
   };
 
+  const politeToasts = visibleToasts.filter((item) => {
+    const t = item.type || "info";
+    return t !== "danger" && t !== "warning";
+  });
+  const assertiveToasts = visibleToasts.filter((item) => {
+    const t = item.type || "info";
+    return t === "danger" || t === "warning";
+  });
+
+  const renderToastItem = (item: JsToastItem) => {
+    const ms = effectiveDuration(item);
+    const itemDismiss = () => dismissToast(item);
+    const itemDismissible =
+      item.dismissible !== undefined
+        ? Boolean(item.dismissible)
+        : dismissible;
+    const resolvedType = item.type || "info";
+    const resolvedVariant = item.variant || variant;
+    const resolvedTheme = item.theme || theme;
+
+    const renderedContent =
+      isSingleMode && children != null
+        ? typeof children === "function"
+          ? children({ item, dismiss: itemDismiss })
+          : children
+        : undefined;
+
+    const renderedActions =
+      renderActions != null
+        ? renderActions({ item, dismiss: itemDismiss })
+        : item.actionLabel
+          ? (
+            <JsNavItem
+              size="xs"
+              theme={actionButtonTheme(item)}
+              item={{ label: item.actionLabel, button: "button" }}
+              onClick={() => triggerAction(item)}
+            />
+          )
+          : undefined;
+
+    return (
+      <div
+        key={item.id}
+        className={[
+          "js-toast-item",
+          `js-toast-item--${resolvedType}`,
+          `js-toast-item--${resolvedVariant}`,
+          `js-toast-item--${resolvedTheme}`,
+          pausedIds[item.id] ? "js-toast-item--paused" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        onMouseEnter={() => {
+          if (pauseOnHover) setPauseReason(item, "hovered", true);
+        }}
+        onMouseLeave={() => {
+          if (pauseOnHover) setPauseReason(item, "hovered", false);
+        }}
+        onFocus={() => setPauseReason(item, "focused", true)}
+        onBlur={(e) => handleFocusOut(item, e)}
+        onKeyDown={(e) => handleKeyDown(item, e)}
+      >
+        <JsAlert
+          className="js-toast-alert"
+          open={true}
+          type={resolvedType}
+          variant={resolvedVariant}
+          theme={resolvedTheme}
+          role="note"
+          ariaLive="off"
+          title={item.title || ""}
+          message={item.message || ""}
+          icon={item.icon ?? ""}
+          hideIcon={Boolean(item.hideIcon)}
+          dismissible={itemDismissible}
+          closeLabel={closeLabel}
+          parseMarkdown={item.parseMarkdown ?? parseMarkdown}
+          actions={renderedActions}
+          onDismiss={itemDismiss}
+        >
+          {renderedContent}
+        </JsAlert>
+
+        {showProgress && ms > 0 && (
+          <div
+            key={ms}
+            className="js-toast-progress"
+            style={
+              {
+                "--js-toast-duration": `${ms}ms`,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          />
+        )}
+      </div>
+    );
+  };
+
   const regionNode = (
     <div
       {...rest}
@@ -398,94 +499,23 @@ export const JsToast = forwardRef<HTMLDivElement, JsToastProps>(function JsToast
       role="region"
       aria-label={ariaLabel}
     >
-      <div className="js-toast-stack" aria-live="polite" aria-atomic="false">
-        {visibleToasts.map((item) => {
-          const ms = effectiveDuration(item);
-          const itemDismiss = () => dismissToast(item);
-          const itemDismissible =
-            item.dismissible !== undefined
-              ? Boolean(item.dismissible)
-              : dismissible;
-          const resolvedType = item.type || "info";
-          const resolvedVariant = item.variant || variant;
-          const resolvedTheme = item.theme || theme;
-
-          const renderedContent =
-            isSingleMode && children != null
-              ? typeof children === "function"
-                ? children({ item, dismiss: itemDismiss })
-                : children
-              : undefined;
-
-          const renderedActions =
-            renderActions != null
-              ? renderActions({ item, dismiss: itemDismiss })
-              : item.actionLabel
-                ? (
-                  <JsNavItem
-                    size="xs"
-                    theme={actionButtonTheme(item)}
-                    item={{ label: item.actionLabel, button: "button" }}
-                    onClick={() => triggerAction(item)}
-                  />
-                )
-                : undefined;
-
-          return (
-            <div
-              key={item.id}
-              className={[
-                "js-toast-item",
-                `js-toast-item--${resolvedType}`,
-                `js-toast-item--${resolvedVariant}`,
-                `js-toast-item--${resolvedTheme}`,
-                pausedIds[item.id] ? "js-toast-item--paused" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onMouseEnter={() => {
-                if (pauseOnHover) setPauseReason(item, "hovered", true);
-              }}
-              onMouseLeave={() => {
-                if (pauseOnHover) setPauseReason(item, "hovered", false);
-              }}
-              onFocus={() => setPauseReason(item, "focused", true)}
-              onBlur={(e) => handleFocusOut(item, e)}
-              onKeyDown={(e) => handleKeyDown(item, e)}
-            >
-              <JsAlert
-                className="js-toast-alert"
-                open={true}
-                type={resolvedType}
-                variant={resolvedVariant}
-                theme={resolvedTheme}
-                title={item.title || ""}
-                message={item.message || ""}
-                icon={item.icon ?? ""}
-                hideIcon={Boolean(item.hideIcon)}
-                dismissible={itemDismissible}
-                closeLabel={closeLabel}
-                parseMarkdown={item.parseMarkdown ?? parseMarkdown}
-                actions={renderedActions}
-                onDismiss={itemDismiss}
-              >
-                {renderedContent}
-              </JsAlert>
-
-              {showProgress && ms > 0 && (
-                <div
-                  className="js-toast-progress"
-                  style={
-                    {
-                      "--js-toast-duration": `${ms}ms`,
-                    } as CSSProperties
-                  }
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-          );
-        })}
+      <div className="js-toast-stack">
+        <div
+          className="js-toast-live"
+          role="status"
+          aria-live="polite"
+          aria-atomic="false"
+        >
+          {politeToasts.map(renderToastItem)}
+        </div>
+        <div
+          className="js-toast-live"
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="false"
+        >
+          {assertiveToasts.map(renderToastItem)}
+        </div>
       </div>
     </div>
   );

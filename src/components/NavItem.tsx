@@ -43,11 +43,15 @@ const VALID_BUTTON_TYPES = new Set(["button", "submit", "reset"]);
 
 function getEnabledMenuItems(container: HTMLElement | null): HTMLElement[] {
   if (!container) return [];
+  const menuEl = container.matches('[role="menu"]')
+    ? container
+    : container.querySelector<HTMLElement>('[role="menu"]');
+  if (!menuEl) return [];
   return Array.from(
-    container.querySelectorAll<HTMLElement>(
+    menuEl.querySelectorAll<HTMLElement>(
       '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'
     )
-  );
+  ).filter((el) => el.closest('[role="menu"]') === menuEl);
 }
 
 interface MenuSection {
@@ -270,6 +274,14 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
 
     const updateDropdownPlacement = useCallback(() => {
       if (!triggerRef.current || !dropRef.current) return;
+      if (
+        typeof window !== "undefined" &&
+        window.getComputedStyle(dropRef.current).position === "static"
+      ) {
+        setDropOpenAbove(false);
+        setDropShiftX(0);
+        return;
+      }
       const { openAbove, alignRight, shiftX } = computeDropdownPlacement(
         triggerRef.current,
         dropRef.current,
@@ -391,6 +403,23 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
 
     const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
       if (!hasDropdown || isDisabled || isDropTabs || renderDropdown) return;
+      if (itemRole === "menuitem") {
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!dropdownOpenRef.current) {
+            openDropdown("first");
+          } else {
+            const menuItems = getEnabledMenuItems(dropRef.current);
+            menuItems[0]?.focus();
+          }
+        } else if (event.key === "ArrowLeft" && dropdownOpenRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeDropdown({ restoreFocus: true });
+        }
+        return;
+      }
       if (event.key === "ArrowDown") {
         event.preventDefault();
         if (!dropdownOpenRef.current) {
@@ -411,6 +440,12 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
     };
 
     const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLUListElement>) => {
+      if (event.key === "ArrowLeft" && child && dropdownOpenRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeDropdown({ restoreFocus: true });
+        return;
+      }
       if (
         event.key !== "ArrowDown" &&
         event.key !== "ArrowUp" &&
@@ -454,6 +489,7 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       onKeyDown?.(event);
       if (event.defaultPrevented) return;
       if (event.key === "Escape" && dropdownOpen) {
+        event.preventDefault();
         event.stopPropagation();
         closeDropdown({ restoreFocus: true });
       }
@@ -553,6 +589,15 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       ? dropdownOpen
       : item.ariaExpanded;
     const resolvedAriaControls = hasDropdown ? dropdownId : item.ariaControls;
+    const hasVisibleLabel = Boolean(
+      item.label ||
+        item.subLabel ||
+        children != null ||
+        item.iconLabel ||
+        item.number != null
+    );
+    const resolvedAriaLabel =
+      item.ariaLabel || (!hasVisibleLabel && item.tip ? item.tip : undefined);
 
     const commonTriggerProps = {
       id: item.id != null ? String(item.id) : undefined,
@@ -561,6 +606,7 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
       "data-tip": item.tip || undefined,
       title: undefined as string | undefined,
       role: itemRole || undefined,
+      "aria-label": resolvedAriaLabel,
       "aria-haspopup": isMenuDropdown ? ("menu" as const) : undefined,
       "aria-expanded": resolvedAriaExpanded,
       "aria-controls": resolvedAriaControls,

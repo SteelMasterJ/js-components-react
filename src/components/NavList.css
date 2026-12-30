@@ -61,7 +61,9 @@
 
 .js-nav-list--dark {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   color: var(--js-color-text-inverse);
 }
 

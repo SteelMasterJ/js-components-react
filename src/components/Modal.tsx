@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ComponentType,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -27,9 +28,10 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-// Module-level ref-counted body scroll lock so nested/overlapping modals never clobber overflow
+// Module-level ref-counted body scroll lock and open-modal stack so nested modals work cleanly
 let openModalCount = 0;
 let savedBodyOverflow = "";
+const openModalStack: symbol[] = [];
 
 function lockBodyScroll(): void {
   if (typeof document === "undefined") return;
@@ -130,9 +132,11 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
   const reactId = useId();
   const titleId = `js-modal-title-${reactId}`;
   const dialogRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const backdropMouseDownRef = useRef<boolean>(false);
   const hasFiredOpenRef = useRef<boolean>(false);
+  const [isBodyScrollable, setIsBodyScrollable] = useState(false);
 
   const onOpenRef = useRef(onOpen);
   const onCloseRef = useRef(onClose);
@@ -153,8 +157,9 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
     [forwardedRef]
   );
 
-  const hasHeader = Boolean(title || header != null || !hideClose);
-  const hasAccessibleHeading = Boolean(title || header != null);
+  const hasCustomHeader = header != null && header !== false && header !== "";
+  const hasHeader = Boolean(title || hasCustomHeader || !hideClose);
+  const hasAccessibleHeading = Boolean(title || hasCustomHeader);
 
   const close = useCallback(() => {
     if (!isOpen) return;
@@ -176,12 +181,35 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
   }, []);
 
   useEffect(() => {
+    if (!isOpen || typeof window === "undefined") {
+      setIsBodyScrollable(false);
+      return;
+    }
+    const el = bodyRef.current;
+    if (!el) return;
+    const measure = () => {
+      setIsBodyScrollable(el.scrollHeight > el.clientHeight + 1);
+    };
+    measure();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", measure, { passive: true });
+    return () => window.removeEventListener("resize", measure);
+  }, [isOpen]);
+
+  useEffect(() => {
     if (typeof document === "undefined") return;
 
     if (!isOpen) {
       hasFiredOpenRef.current = false;
       return;
     }
+
+    const modalToken = Symbol("js-modal");
+    openModalStack.push(modalToken);
 
     const active = document.activeElement;
     if (
@@ -200,13 +228,33 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
     }
 
     const focusable = getFocusableElements();
-    if (focusable.length > 0) {
-      focusable[0].focus();
+    const initialTarget =
+      focusable.find((el) => el !== bodyRef.current) ?? focusable[0];
+    if (initialTarget) {
+      initialTarget.focus();
     } else {
       dialogRef.current?.focus();
     }
 
+    const onDocKeyDown = (event: KeyboardEvent) => {
+      if (
+        closeOnEsc &&
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        openModalStack[openModalStack.length - 1] === modalToken
+      ) {
+        event.preventDefault();
+        closeRef.current();
+      }
+    };
+    document.addEventListener("keydown", onDocKeyDown);
+
     return () => {
+      document.removeEventListener("keydown", onDocKeyDown);
+      const stackIdx = openModalStack.lastIndexOf(modalToken);
+      if (stackIdx !== -1) {
+        openModalStack.splice(stackIdx, 1);
+      }
       unlockBodyScroll();
       const prev = previouslyFocusedRef.current;
       previouslyFocusedRef.current = null;
@@ -214,22 +262,7 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
         prev.focus();
       }
     };
-  }, [isOpen, getFocusableElements]);
-
-  // Document-level Escape binding so Escape still works after clicking backdrop when closeOnBackdrop={false}
-  useEffect(() => {
-    if (!isOpen || !closeOnEsc || typeof document === "undefined") return;
-    const onDocKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        closeRef.current();
-      }
-    };
-    document.addEventListener("keydown", onDocKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onDocKeyDown);
-    };
-  }, [isOpen, closeOnEsc]);
+  }, [isOpen, closeOnEsc, getFocusableElements]);
 
   const handleBackdropMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
     backdropMouseDownRef.current = event.target === event.currentTarget;
@@ -250,12 +283,6 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
   const handleKeydown = (event: ReactKeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
-
-    if (event.key === "Escape" && closeOnEsc) {
-      event.stopPropagation();
-      close();
-      return;
-    }
 
     if (event.key === "Tab") {
       const dialog = dialogRef.current;
@@ -296,7 +323,7 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
   const isCustomHeaderFn = typeof header === "function";
   const renderedHeader = isCustomHeaderFn
     ? header({ titleId })
-    : header != null
+    : hasCustomHeader
       ? header
       : title
         ? (
@@ -337,7 +364,7 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
         {hasHeader && (
           <header className="js-modal__header">
             <div
-              id={!isCustomHeaderFn && header != null ? titleId : undefined}
+              id={!isCustomHeaderFn && hasCustomHeader ? titleId : undefined}
               className="js-modal__title-wrap"
             >
               {renderedHeader}
@@ -355,7 +382,13 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
           </header>
         )}
 
-        <div className="js-modal__body" tabIndex={0}>
+        <div
+          ref={bodyRef}
+          className="js-modal__body"
+          tabIndex={isBodyScrollable ? 0 : undefined}
+          role={isBodyScrollable ? "region" : undefined}
+          aria-label={isBodyScrollable ? "Dialog content" : undefined}
+        >
           {children != null
             ? children
             : DynamicComponent

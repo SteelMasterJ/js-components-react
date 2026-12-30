@@ -47,6 +47,16 @@ export function JsIcon({
     .filter(Boolean)
     .join(" ");
 
+  const hasAccessibleName = Boolean(
+    label || rest["aria-label"] || rest["aria-labelledby"]
+  );
+  const resolvedAriaHidden =
+    rest["aria-hidden"] !== undefined
+      ? rest["aria-hidden"]
+      : hasAccessibleName
+        ? undefined
+        : "true";
+
   return (
     <span
       {...rest}
@@ -54,7 +64,7 @@ export function JsIcon({
       style={mergedStyle}
       role={label ? "img" : rest.role}
       aria-label={label || rest["aria-label"]}
-      aria-hidden={label || rest["aria-label"] ? undefined : "true"}
+      aria-hidden={resolvedAriaHidden}
     >
       {children != null ? (
         children

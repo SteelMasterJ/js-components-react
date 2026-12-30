@@ -375,7 +375,7 @@ export const COMPONENT_DOCS: ComponentDocEntry[] = [
     description: "Displays pluralized tooltips and screen-reader labels for unread counts and status pills.",
     importSnippet: 'import { JsNavItemNotify } from "@steelmasterj/js-components-react";',
     usageSnippet: '<JsNavItemNotify item={{ notifyCount: 3, notifyUnits: "alert" }} notifyColor="red" live />',
-    accessibilityNotes: ["Automatically pluralizes aria-label (e.g. '3 alerts') and supports aria-live='polite'."],
+    accessibilityNotes: ["Uses a visually hidden screen-reader label (e.g. '3 alerts') with role='status' and aria-live='polite' when live={true}, avoiding aria-label on generic <span> elements."],
     props: [
       { name: "item", type: "JsNavItemData", defaultVal: "required", desc: "Item with notifyCount/notifyLabel/notifyIcon." },
       { name: "notifyColor", type: "JsNotifyColor", defaultVal: '"orange"', desc: "Badge color palette." },
@@ -395,7 +395,7 @@ export const COMPONENT_DOCS: ComponentDocEntry[] = [
     description: "Renders accessible tag lists with WCAG AA color tokens.",
     importSnippet: 'import { JsNavItemTags } from "@steelmasterj/js-components-react";',
     usageSnippet: '<JsNavItemTags item={{ tags: ["Beta", "AA"] }} />',
-    accessibilityNotes: ["Uses semantic <ul aria-label='Tags'> for array tags."],
+    accessibilityNotes: ["Uses inline <span> elements so tag lists remain valid HTML5 phrasing content inside <button> and <a> triggers."],
     props: [{ name: "item", type: "JsNavItemData", defaultVal: "required", desc: "Item with tags string or string[]." }],
     callbacks: [],
     slots: [],
@@ -481,7 +481,7 @@ export const COMPONENT_DOCS: ComponentDocEntry[] = [
       { name: "onSelect", signature: "(item, event) => void", desc: "Menu item selection callback." },
     ],
     slots: [
-      { name: "renderTrigger", type: "({ open, toggle, panelId }) => ReactNode", desc: "Custom trigger element." },
+      { name: "renderTrigger", type: "({ open, toggle, panelId, triggerProps }) => ReactNode", desc: "Custom trigger element." },
       { name: "children", type: "ReactNode | ({ close }) => ReactNode", desc: "Custom panel body." },
     ],
     demoComponent: DemoJsDrop,

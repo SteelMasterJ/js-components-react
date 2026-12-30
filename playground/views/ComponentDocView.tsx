@@ -34,8 +34,12 @@ export function ComponentDocView() {
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(fullSnippet);
+        toast.success(`Copied ${doc.name} snippet.`, { title: "Copied" });
+      } else {
+        toast.info("Select and copy the snippet below.", {
+          title: "Clipboard Unavailable",
+        });
       }
-      toast.success(`Copied ${doc.name} snippet.`, { title: "Copied" });
     } catch {
       toast.info("Select and copy the snippet below.", { title: "Clipboard" });
     }

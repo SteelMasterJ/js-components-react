@@ -19,6 +19,9 @@ copyFileSync(
 );
 
 const dtsPath = resolve(distDir, "index.d.ts");
-if (existsSync(dtsPath)) {
-  copyFileSync(dtsPath, resolve(distDir, "index.d.cts"));
+if (!existsSync(dtsPath)) {
+  throw new Error(
+    `Expected bundled declaration file at ${dtsPath} before generating index.d.cts`
+  );
 }
+copyFileSync(dtsPath, resolve(distDir, "index.d.cts"));

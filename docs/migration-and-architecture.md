@@ -32,7 +32,7 @@ For the side-by-side API mapping, see [vue-react-parity.md](./vue-react-parity.m
 ## 3. Verified Quality Gates
 
 - **TypeScript (`npm run typecheck`)**: 0 errors under `strict: true`, `noUnusedLocals: true`, `noUnusedParameters: true`.
-- **Unit & Playground Tests (`npm test`)**: 29/29 tests across 8 spec files (including rendering all 25 living-docs routes with zero console errors).
+- **Unit, SSR & Playground Tests (`npm test`)**: 35/35 tests across 10 spec files (including a true Node `renderToString` SSR suite and rendering all 25 living-docs routes with zero console errors).
 - **Library Build (`npm run build`)**: ESM (`dist/js-components-react.js`), CJS (`dist/js-components-react.cjs`), `.d.ts` declarations, self-contained `dist/style.css`, and `dist/styles/{tokens,base}.css` with `"use client";` banners.
 - **Playground Build (`npm run build:playground`)**: Clean production bundle in `dist-playground/`.
 - **Clean-Code Hygiene**: 0 occurrences of `!important`, Sass, Tailwind, Bootstrap, FontAwesome, or CSS-in-JS in `src/`.

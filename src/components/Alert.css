@@ -24,8 +24,12 @@
 }
 
 .js-alert:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
+}
+
+.js-alert--solid:focus-visible {
+  outline-offset: -3px;
 }
 
 .js-alert--sm {
@@ -80,6 +84,7 @@
   --js-alert-icon-fg: var(--js-color-text-inverse);
   --js-alert-close-hover: rgba(255, 255, 255, 0.18);
   --js-color-focus: var(--js-color-focus-inverse);
+  --js-focus-ring: 2px solid var(--js-color-focus-inverse);
 }
 
 .js-alert--solid.js-alert--success {
@@ -90,6 +95,7 @@
   --js-alert-icon-fg: var(--js-color-text-inverse);
   --js-alert-close-hover: rgba(255, 255, 255, 0.18);
   --js-color-focus: var(--js-color-focus-inverse);
+  --js-focus-ring: 2px solid var(--js-color-focus-inverse);
 }
 
 .js-alert--solid.js-alert--warning {
@@ -100,6 +106,7 @@
   --js-alert-icon-fg: var(--js-color-warning-text);
   --js-alert-close-hover: rgba(0, 0, 0, 0.1);
   --js-color-focus: var(--js-color-text);
+  --js-focus-ring: 2px solid var(--js-color-text);
 }
 
 .js-alert--solid.js-alert--danger {
@@ -110,6 +117,7 @@
   --js-alert-icon-fg: var(--js-color-text-inverse);
   --js-alert-close-hover: rgba(255, 255, 255, 0.18);
   --js-color-focus: var(--js-color-focus-inverse);
+  --js-focus-ring: 2px solid var(--js-color-focus-inverse);
 }
 
 /* Outline variant */
@@ -122,6 +130,7 @@
 .js-alert--dark.js-alert--outline {
   --js-alert-close-hover: rgba(255, 255, 255, 0.14);
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
 }
 
 .js-alert--dark.js-alert--soft.js-alert--info {
@@ -262,7 +271,7 @@
 }
 
 .js-alert__close:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 

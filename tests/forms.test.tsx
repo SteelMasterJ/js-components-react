@@ -117,6 +117,9 @@ describe("Form & Input Components (Batch 2D)", () => {
     rerender(
       <JsInputCheckbox
         label="Frameworks"
+        aria-label="Framework choices"
+        data-testid="fw-group"
+        required
         error="Pick one"
         defaultValue={[]}
         items={[
@@ -127,19 +130,44 @@ describe("Form & Input Components (Batch 2D)", () => {
       />
     );
 
-    const fieldset = container.querySelector("fieldset");
+    const fieldset = screen.getByTestId("fw-group");
+    expect(fieldset.tagName).toBe("FIELDSET");
+    expect(fieldset).toHaveAttribute("aria-label", "Framework choices");
     expect(fieldset).not.toHaveAttribute("aria-invalid");
     const reactCb = screen.getByRole("checkbox", { name: "React" });
     expect(reactCb).toHaveAttribute("aria-invalid", "true");
+    expect(reactCb).not.toBeRequired();
     await user.click(reactCb);
     expect(onMulti).toHaveBeenCalledWith(["react"]);
   });
 
-  it("JsInputRadio exposes role='radiogroup', preserves dark+disabled, and renders swatch readout", async () => {
+  it("JsInputRadio exposes role='radiogroup', preserves dark+disabled, scopes group attrs, and renders swatch readout", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    const { container } = render(
+    const { container, rerender } = render(
+      <JsInputRadio
+        label="Accent Color"
+        aria-label="Accent color choices"
+        data-testid="accent-group"
+        dots
+        theme="dark"
+        disabled
+        defaultValue="blue"
+        items={[
+          { label: "Blue", value: "blue", color: "#1d6f90" },
+          { label: "Green", value: "green", color: "#1e7e34" },
+        ]}
+        onValueChange={onChange}
+      />
+    );
+
+    const group = screen.getByTestId("accent-group");
+    expect(group).toHaveAttribute("role", "radiogroup");
+    expect(group).toHaveClass("js-input-radio--dark", "js-input-radio--disabled");
+    expect(screen.getByRole("radio", { name: "Blue" })).toBeDisabled();
+
+    rerender(
       <JsInputRadio
         label="Accent Color"
         dots
@@ -153,7 +181,6 @@ describe("Form & Input Components (Batch 2D)", () => {
       />
     );
 
-    expect(screen.getByRole("radiogroup")).toBeInTheDocument();
     expect(container.querySelector(".js-input-radio__selected-label")).toHaveTextContent(
       ": Blue"
     );
@@ -214,5 +241,23 @@ describe("Form & Input Components (Batch 2D)", () => {
     // Reset returns to step 0 and notifies onStepChange(0)
     await user.click(screen.getByRole("button", { name: "Reset" }));
     expect(onStepChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it("JsForm honors React camelCase noValidate prop", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(
+      <JsForm
+        noValidate
+        defaultSchema={{
+          items: [{ name: "requiredField", label: "Required Field", value: "" }],
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    expect(onSubmit).toHaveBeenCalledWith([{ name: "requiredField", value: "" }]);
   });
 });

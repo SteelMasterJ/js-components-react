@@ -34,6 +34,20 @@ import type {
 } from "../types";
 import "./Panel.css";
 
+function hasUnsafeLinkTarget(
+  dest: string | Record<string, unknown> | undefined
+): boolean {
+  if (!dest) return false;
+  if (typeof dest === "string") return !isSafeUrl(dest);
+  if (typeof dest === "object") {
+    if (typeof dest.path === "string" && !isSafeUrl(dest.path)) return true;
+    if (typeof dest.pathname === "string" && !isSafeUrl(dest.pathname)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export interface JsPanelProps
   extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   as?: JsPanelAs;
@@ -294,11 +308,16 @@ export const JsPanel = forwardRef<HTMLElement, JsPanelProps>(function JsPanel(
         ? caption.linkExt.trim()
         : null;
     const hasLink = Boolean(caption.link || caption.linkExt);
-    const safeInternal = caption.link ? resolveSafeHref(caption.link) : null;
+    const unsafeInternal = hasUnsafeLinkTarget(caption.link);
+    const safeInternal =
+      !unsafeInternal && caption.link ? resolveSafeHref(caption.link) : null;
     const isInteractive = Boolean(
       safeExt ||
         safeInternal ||
-        (caption.link && typeof caption.link === "object" && LinkComp)
+        (!unsafeInternal &&
+          caption.link &&
+          typeof caption.link === "object" &&
+          LinkComp)
     );
 
     const inner = (
@@ -345,11 +364,16 @@ export const JsPanel = forwardRef<HTMLElement, JsPanelProps>(function JsPanel(
       footer.linkExt && isSafeUrl(footer.linkExt)
         ? footer.linkExt.trim()
         : null;
-    const safeInternal = footer.link ? resolveSafeHref(footer.link) : null;
+    const unsafeInternal = hasUnsafeLinkTarget(footer.link);
+    const safeInternal =
+      !unsafeInternal && footer.link ? resolveSafeHref(footer.link) : null;
     const isInteractive = Boolean(
       safeExt ||
         safeInternal ||
-        (footer.link && typeof footer.link === "object" && LinkComp)
+        (!unsafeInternal &&
+          footer.link &&
+          typeof footer.link === "object" &&
+          LinkComp)
     );
 
     const inner = (
@@ -388,12 +412,7 @@ export const JsPanel = forwardRef<HTMLElement, JsPanelProps>(function JsPanel(
       );
     }
 
-    return (
-      <span className="js-panel__footer-text">
-        {renderIconProp(footer.icon)}
-        <span>{footer.label}</span>
-      </span>
-    );
+    return <span className="js-panel__footer-text">{inner}</span>;
   };
 
   const rootAriaLabelledBy =

@@ -12,9 +12,9 @@ import {
 
 export function SiteHeader() {
   const location = useLocation();
-  const currentPath = location.pathname;
+  const currentPath = location.pathname.replace(/\/+$/, "") || "/";
   const currentSlug = currentPath.startsWith("/components/")
-    ? currentPath.slice("/components/".length)
+    ? currentPath.slice("/components/".length).replace(/\/+$/, "")
     : "";
 
   const categories = getComponentsByCategory();

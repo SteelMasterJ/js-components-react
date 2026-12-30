@@ -517,7 +517,10 @@ export const JsInput = forwardRef<
 
   const handleRootKeydown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" && dropdownOpen) {
-      event.stopPropagation();
+      if (isListboxVisible) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       setDropdownOpen(false);
       suppressFocusOpenRef.current = true;
       inputElRef.current?.focus();

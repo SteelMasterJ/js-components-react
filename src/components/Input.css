@@ -76,6 +76,7 @@
 }
 
 .js-input__box {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--js-space-2);
@@ -98,7 +99,7 @@
 
 .js-input__box:focus-within {
   border-color: var(--js-color-focus);
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: 1px;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--js-color-focus) 20%, transparent);
 }
@@ -267,7 +268,9 @@
 /* Dark theme */
 .js-input--dark {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   color: var(--js-color-text-inverse);
 }
 
@@ -279,6 +282,10 @@
   background-color: var(--js-color-surface-dark);
   border-color: var(--js-color-border-dark);
   color: var(--js-color-text-inverse);
+}
+
+.js-input--dark .js-input__box:focus-within {
+  border-color: var(--js-color-focus);
 }
 
 .js-input--dark.js-input--disabled .js-input__box {
@@ -354,6 +361,8 @@
 }
 
 .js-input__drop--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   background-color: var(--js-color-surface-dark);
   border: 1px solid var(--js-color-divider-dark);
   color: var(--js-color-text-inverse);

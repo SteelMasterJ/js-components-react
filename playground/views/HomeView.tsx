@@ -222,7 +222,7 @@ export function HomeView() {
         scroll={false}
         height="auto"
       >
-        <div id="directory">
+        <div id="directory" tabIndex={-1}>
           <JsPanelNav
             ariaLabel="Component directory"
             search

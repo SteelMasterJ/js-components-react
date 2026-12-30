@@ -47,13 +47,20 @@ export function JsNavItemNotify({
   const tipText = item.notifyTip
     ? item.notifyTip
     : count > 0
-      ? pluralize(count, item.notifyUnits)
+      ? item.notifyLabel && !item.notifyUnits
+        ? `${count} ${item.notifyLabel}`
+        : pluralize(count, item.notifyUnits)
       : "";
 
   const accessibleLabel = tipText || item.notifyLabel || "";
   const needsSrLabel = Boolean(
     accessibleLabel &&
       (count > 0 || !item.notifyLabel || accessibleLabel !== item.notifyLabel)
+  );
+  const labelAlreadyAnnounced = Boolean(
+    needsSrLabel &&
+      item.notifyLabel &&
+      accessibleLabel.toLowerCase().includes(item.notifyLabel.toLowerCase())
   );
 
   return (
@@ -82,7 +89,7 @@ export function JsNavItemNotify({
       {item.notifyLabel && (
         <span
           className="js-nav-item-notify__label"
-          aria-hidden={needsSrLabel ? "true" : undefined}
+          aria-hidden={labelAlreadyAnnounced ? "true" : undefined}
         >
           {item.notifyLabel}
         </span>

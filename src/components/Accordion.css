@@ -1,4 +1,5 @@
 .js-accordion {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -11,6 +12,7 @@
 
 /* Variants */
 .js-accordion--bordered {
+  box-sizing: border-box;
   background-color: var(--js-color-surface);
   border: 1px solid var(--js-color-border);
   border-radius: var(--js-radius-md);
@@ -82,7 +84,7 @@
 }
 
 .js-accordion__trigger:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: -2px;
   position: relative;
   z-index: 1;
@@ -220,7 +222,9 @@
 /* Dark theme */
 .js-accordion--dark {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   color: var(--js-color-text-inverse);
 }
 

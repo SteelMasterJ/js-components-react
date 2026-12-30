@@ -139,7 +139,7 @@ body {
 .skip-link:focus,
 .skip-link:focus-visible {
   inset-block-start: var(--js-space-4);
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 
@@ -150,7 +150,7 @@ svg {
 }
 
 :focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 
@@ -303,6 +303,10 @@ svg {
 }
 
 .pg-dark-strip {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   min-width: 0;
   max-width: 100%;
   margin-top: 0.75rem;
@@ -317,6 +321,10 @@ svg {
 }
 
 .pg-dark-card {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   background: var(--js-color-surface-dark);
   color: var(--js-color-text-inverse);
 }
@@ -392,6 +400,6 @@ svg {
 }
 
 .pg-field input:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: 1px;
 }

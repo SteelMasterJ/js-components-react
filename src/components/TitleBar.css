@@ -46,7 +46,7 @@
 }
 
 .js-title-bar__crumb-link:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
   border-radius: 2px;
 }
@@ -162,6 +162,10 @@
 }
 
 .js-title-bar__banner--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+  --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   color: var(--js-color-text-inverse);
   border-color: var(--js-color-divider-dark);
 }
@@ -173,6 +177,8 @@
   font-size: var(--js-font-size-md);
   font-weight: 600;
   flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .js-title-bar__banner-icon {
@@ -181,6 +187,8 @@
 
 .js-title-bar__description {
   margin: var(--js-space-3) 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--js-color-text-muted);
   line-height: var(--js-line-height);
 }
@@ -191,13 +199,17 @@
 
 .js-title-bar--dark .js-title-bar__inner {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   color: var(--js-color-text-inverse);
 }
 
 .js-title-bar--dark:not(.js-title-bar--bg) {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
 }
 
 .js-title-bar--dark:not(.js-title-bar--bg) .js-title-bar__crumb-link {

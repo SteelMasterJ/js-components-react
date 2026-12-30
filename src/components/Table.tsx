@@ -166,7 +166,15 @@ export const JsTable = forwardRef<HTMLDivElement, JsTableProps>(
                 (typeof internalDest.pathname === "string" &&
                   !isSafeUrl(internalDest.pathname)))))
       );
-      const hasValidInternal = Boolean(internalDest && !isUnsafeInternal);
+      const safeInternal =
+        !isUnsafeInternal && internalDest
+          ? resolveSafeHref(internalDest)
+          : null;
+      const hasValidInternal = Boolean(
+        internalDest &&
+          !isUnsafeInternal &&
+          (safeInternal || (typeof internalDest === "object" && LinkComp))
+      );
       const isInteractive = Boolean(isButton || safeExt || hasValidInternal);
 
       const hasVisibleText = Boolean(
@@ -334,7 +342,6 @@ export const JsTable = forwardRef<HTMLDivElement, JsTableProps>(
                       <th
                         key={j}
                         scope={colScope}
-                        style={colWidths[j] ? { width: colWidths[j] } : undefined}
                         className={[
                           leftColSticky && j === 0
                             ? "js-table__sticky-left"

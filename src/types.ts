@@ -136,6 +136,7 @@ export interface JsNavItemData {
   wait?: boolean;
   check?: boolean;
   arrow?: boolean;
+  ariaLabel?: string;
   ariaExpanded?: boolean;
   ariaControls?: string;
   ariaPressed?: boolean;

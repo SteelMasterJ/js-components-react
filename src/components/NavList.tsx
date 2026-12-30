@@ -135,7 +135,7 @@ export const JsNavList = forwardRef<HTMLDivElement, JsNavListProps>(
         event.currentTarget.querySelectorAll<HTMLElement>(
           '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'
         )
-      );
+      ).filter((el) => el.closest('[role="menu"]') === event.currentTarget);
       if (menuItems.length === 0) return;
       const activeIdx = menuItems.indexOf(document.activeElement as HTMLElement);
       event.preventDefault();

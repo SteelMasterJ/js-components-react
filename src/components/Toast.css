@@ -41,7 +41,16 @@
 .js-toast-stack {
   display: flex;
   flex-direction: column;
+}
+
+.js-toast-live {
+  display: flex;
+  flex-direction: column;
   gap: var(--js-space-2);
+}
+
+.js-toast-live:not(:empty) + .js-toast-live:not(:empty) {
+  margin-top: var(--js-space-2);
 }
 
 .js-toast-item {

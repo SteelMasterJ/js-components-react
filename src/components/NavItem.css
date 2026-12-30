@@ -13,6 +13,7 @@
 
 .js-nav-item__trigger {
   position: relative;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -43,7 +44,7 @@
 }
 
 .js-nav-item__trigger:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 
@@ -247,6 +248,11 @@
   background-color: var(--js-color-primary-soft);
 }
 
+.js-nav-item--light-text {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
+}
+
 .js-nav-item--light-text .js-nav-item__trigger {
   background-color: transparent;
   color: var(--js-color-text-inverse);
@@ -255,6 +261,11 @@
 .js-nav-item--light-text .js-nav-item__trigger:hover,
 .js-nav-item--light-text .js-nav-item__trigger--active {
   background-color: rgba(255, 255, 255, 0.16);
+}
+
+.js-nav-item--dark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
 }
 
 .js-nav-item--dark .js-nav-item__trigger {
@@ -344,7 +355,8 @@
 
 .js-nav-item--green-text .js-nav-item__trigger:hover,
 .js-nav-item--green-text .js-nav-item__trigger--active {
-  background-color: rgba(30, 126, 52, 0.12);
+  background-color: var(--js-color-success-soft);
+  color: var(--js-color-success-text);
 }
 
 .js-nav-item--orange .js-nav-item__trigger {
@@ -364,7 +376,8 @@
 
 .js-nav-item--orange-text .js-nav-item__trigger:hover,
 .js-nav-item--orange-text .js-nav-item__trigger--active {
-  background-color: rgba(184, 86, 0, 0.12);
+  background-color: var(--js-color-orange-soft);
+  color: var(--js-color-orange-hover);
 }
 
 .js-nav-item--lightorange .js-nav-item__trigger {
@@ -394,7 +407,8 @@
 
 .js-nav-item--purple-text .js-nav-item__trigger:hover,
 .js-nav-item--purple-text .js-nav-item__trigger--active {
-  background-color: rgba(123, 56, 150, 0.12);
+  background-color: color-mix(in srgb, var(--js-color-purple) 12%, transparent);
+  color: var(--js-color-purple-hover);
 }
 
 .js-nav-item--heading .js-nav-item__trigger,
@@ -411,6 +425,11 @@
 
 .js-nav-item--heading .js-nav-item__trigger:hover {
   background-color: var(--js-color-surface-hover);
+}
+
+.js-nav-item--headingdark {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
 }
 
 .js-nav-item--headingdark .js-nav-item__trigger {
@@ -430,6 +449,11 @@
 .js-nav-item--light-xray .js-nav-item__trigger:hover,
 .js-nav-item--light-xray .js-nav-item__trigger--active {
   background-color: var(--js-color-surface);
+}
+
+.js-nav-item--dark-xray {
+  --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
 }
 
 .js-nav-item--dark-xray .js-nav-item__trigger {
@@ -507,7 +531,9 @@
 
 .js-nav-item__drop--dark {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   background-color: var(--js-color-surface-dark);
   color: var(--js-color-text-inverse);
   border: 1px solid var(--js-color-divider-dark);
@@ -550,6 +576,10 @@
 }
 
 @media (pointer: coarse) {
+  .js-nav-item__trigger {
+    min-width: min(100%, var(--js-touch-min));
+  }
+
   .js-nav-item--xs .js-nav-item__trigger,
   .js-nav-item--sm .js-nav-item__trigger {
     min-height: var(--js-touch-min);

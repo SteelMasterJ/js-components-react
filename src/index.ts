@@ -36,7 +36,11 @@ export {
 } from "./components/PanelNavItem";
 export { JsBtnSplit, type JsBtnSplitProps } from "./components/BtnSplit";
 export { JsNavList, type JsNavListProps } from "./components/NavList";
-export { JsDrop, type JsDropProps } from "./components/Drop";
+export {
+  JsDrop,
+  type JsDropProps,
+  type JsDropTriggerProps,
+} from "./components/Drop";
 
 // Layout & Data Display (5)
 export { JsPanel, type JsPanelProps } from "./components/Panel";

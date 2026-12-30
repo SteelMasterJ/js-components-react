@@ -33,9 +33,12 @@ import type {
 import "./PanelNav.css";
 
 const DEFAULT_MENU_CONFIG: JsPanelNavMenuConfigItem[] = [
-  { button: { icon: "list-ul", tip: "List View" }, layout: "cols-1" },
   {
-    button: { icon: "table-cells", tip: "Grid View" },
+    button: { icon: "list-ul", tip: "List View", ariaLabel: "List View" },
+    layout: "cols-1",
+  },
+  {
+    button: { icon: "table-cells", tip: "Grid View", ariaLabel: "Grid View" },
     layout: "cols-auto",
     style: "thumb",
   },

@@ -19,7 +19,7 @@
 }
 
 .js-form__error-link:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: 2px;
 }
 
@@ -152,7 +152,9 @@
 /* Dark theme */
 .js-form--dark {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   color: var(--js-color-text-inverse);
 }
 

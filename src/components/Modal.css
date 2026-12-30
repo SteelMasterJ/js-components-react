@@ -11,6 +11,7 @@
 }
 
 .js-modal {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: min(100%, 34rem);
@@ -30,7 +31,7 @@
 }
 
 .js-modal:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 
@@ -98,7 +99,7 @@
 }
 
 .js-modal__close:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 
@@ -114,7 +115,7 @@
 }
 
 .js-modal__body:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: -2px;
 }
 

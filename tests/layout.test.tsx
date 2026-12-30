@@ -30,6 +30,7 @@ describe("Layout & Data Display Components (Batch 2C)", () => {
     );
 
     expect(screen.getByRole("heading", { level: 3, name: "Release Notes" })).toBeInTheDocument();
+    expect(container.querySelector(".js-panel")).toHaveStyle("--js-panel-span: span 2");
     expect(container.querySelector(".js-panel__banner--dark")).not.toBeInTheDocument();
     expect(container.querySelector(".js-panel__notify--dark")).not.toBeInTheDocument();
     expect(container.querySelector("div.js-panel__caption")).toBeInTheDocument();
@@ -111,6 +112,11 @@ describe("Layout & Data Display Components (Batch 2C)", () => {
         ]}
       />
     );
+
+    const listViewBtn = screen.getByRole("button", { name: "List View" });
+    expect(listViewBtn).toHaveAttribute("aria-pressed", "false");
+    await user.click(listViewBtn);
+    expect(listViewBtn).toHaveAttribute("aria-pressed", "true");
 
     expect(screen.getByRole("button", { name: "Alpha" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Gamma" })).not.toBeInTheDocument();

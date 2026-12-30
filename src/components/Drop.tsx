@@ -32,11 +32,23 @@ import "./Drop.css";
 
 function getEnabledMenuItems(container: HTMLElement | null): HTMLElement[] {
   if (!container) return [];
+  const menuEl = container.matches('[role="menu"]')
+    ? container
+    : container.querySelector<HTMLElement>('[role="menu"]');
+  if (!menuEl) return [];
   return Array.from(
-    container.querySelectorAll<HTMLElement>(
+    menuEl.querySelectorAll<HTMLElement>(
       '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'
     )
-  );
+  ).filter((el) => el.closest('[role="menu"]') === menuEl);
+}
+
+export interface JsDropTriggerProps {
+  "aria-expanded": boolean;
+  "aria-haspopup"?: "menu";
+  "aria-controls": string;
+  onClick: () => void;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
 }
 
 export interface JsDropProps
@@ -66,6 +78,7 @@ export interface JsDropProps
     open: boolean;
     toggle: () => void;
     panelId: string;
+    triggerProps: JsDropTriggerProps;
   }) => ReactNode;
   children?: ReactNode | ((ctx: { close: (opts?: { restoreFocus?: boolean }) => void }) => ReactNode);
   className?: string;
@@ -263,7 +276,7 @@ export const JsDrop = forwardRef<HTMLDivElement, JsDropProps>(function JsDrop(
     };
   }, [hasTrigger, isOpen, activeTab, updatePlacement, closePanel]);
 
-  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (!isMenuPanel) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -288,6 +301,7 @@ export const JsDrop = forwardRef<HTMLDivElement, JsDropProps>(function JsDrop(
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
     if (event.key === "Escape" && hasTrigger && isOpen) {
+      event.preventDefault();
       event.stopPropagation();
       closePanel({ restoreFocus: true });
     }
@@ -312,13 +326,26 @@ export const JsDrop = forwardRef<HTMLDivElement, JsDropProps>(function JsDrop(
   ) => {
     onSelect?.(item, event);
     const hasSubItems = Array.isArray(item?.items) && item.items.length > 0;
+    const isNavLink = Boolean(
+      !item?.button &&
+        !item?.onClick &&
+        (item?.link || item?.route || item?.linkExt)
+    );
     if (hasTrigger && closeOnSelect && !hasSubItems) {
-      closePanel();
+      closePanel({ restoreFocus: !isNavLink });
     }
   };
 
   const renderedChildren =
     typeof children === "function" ? children({ close: closePanel }) : children;
+
+  const triggerProps: JsDropTriggerProps = {
+    "aria-expanded": isOpen,
+    "aria-haspopup": isMenuPanel ? "menu" : undefined,
+    "aria-controls": panelId,
+    onClick: toggle,
+    onKeyDown: handleTriggerKeyDown,
+  };
 
   return (
     <div
@@ -337,7 +364,7 @@ export const JsDrop = forwardRef<HTMLDivElement, JsDropProps>(function JsDrop(
       {hasTrigger && (
         <div ref={triggerWrapRef} className="js-drop__trigger-wrap">
           {renderTrigger ? (
-            renderTrigger({ open: isOpen, toggle, panelId })
+            renderTrigger({ open: isOpen, toggle, panelId, triggerProps })
           ) : (
             <button
               ref={triggerBtnRef}

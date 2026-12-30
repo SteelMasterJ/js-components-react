@@ -144,6 +144,7 @@ export const JsForm = forwardRef<HTMLFormElement, JsFormProps>(function JsForm(
     resetButton = true,
     resetOnSubmit = false,
     novalidate = false,
+    noValidate = false,
     theme = "light",
     parseMarkdown = "",
     status = null,
@@ -153,6 +154,7 @@ export const JsForm = forwardRef<HTMLFormElement, JsFormProps>(function JsForm(
   },
   ref
 ) {
+  const skipValidation = Boolean(novalidate || noValidate);
   const [currentSchema, setCurrentSchema] = useControllableState<JsFormSchema>({
     value: schemaProp,
     defaultValue: defaultSchema,
@@ -396,7 +398,7 @@ export const JsForm = forwardRef<HTMLFormElement, JsFormProps>(function JsForm(
   };
 
   const handleNext = () => {
-    if (!novalidate && !validateStep(safeStep)) return;
+    if (!skipValidation && !validateStep(safeStep)) return;
     if (safeStep < totalSteps - 1) {
       const nextStep = safeStep + 1;
       setCurrentStep(nextStep);
@@ -446,7 +448,7 @@ export const JsForm = forwardRef<HTMLFormElement, JsFormProps>(function JsForm(
       handleNext();
       return;
     }
-    if (!novalidate && !validateStep(safeStep)) return;
+    if (!skipValidation && !validateStep(safeStep)) return;
 
     setInternalSubmitting(true);
     const payload: JsFormSubmitEntry[] = items

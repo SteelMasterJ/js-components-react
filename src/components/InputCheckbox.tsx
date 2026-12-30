@@ -58,6 +58,7 @@ export interface JsInputCheckboxProps extends NativeCheckboxPassthrough {
   theme?: JsTheme;
   parseMarkdown?: JsParseMarkdown;
   className?: string;
+  "data-testid"?: string;
 }
 
 export const JsInputCheckbox = forwardRef<
@@ -96,8 +97,12 @@ export const JsInputCheckbox = forwardRef<
     className = "",
     style,
     uid: _uid,
+    required,
+    "aria-label": userAriaLabel,
+    "aria-labelledby": userAriaLabelledBy,
     "aria-describedby": userDescribedBy,
     "aria-invalid": userAriaInvalid,
+    "data-testid": userTestId,
     ...restInputAttrs
   },
   ref
@@ -167,7 +172,10 @@ export const JsInputCheckbox = forwardRef<
       <fieldset
         id={fieldId}
         disabled={disabled}
+        aria-label={userAriaLabel}
+        aria-labelledby={userAriaLabelledBy}
         aria-describedby={mergedDescribedBy}
+        data-testid={userTestId}
         className={[
           "js-input-checkbox",
           `js-input-checkbox--${size}`,
@@ -289,8 +297,12 @@ export const JsInputCheckbox = forwardRef<
           className="js-input-checkbox__native"
           checked={Boolean(currentValue)}
           disabled={disabled}
+          required={required}
+          aria-label={userAriaLabel}
+          aria-labelledby={userAriaLabelledBy}
           aria-invalid={resolvedAriaInvalid}
           aria-describedby={mergedDescribedBy}
+          data-testid={userTestId}
           onChange={(e) => {
             setCurrentValue(Boolean(e.target.checked));
             onChange?.(e);

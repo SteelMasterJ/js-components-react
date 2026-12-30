@@ -42,14 +42,15 @@ function AppShell() {
   const { toastPosition } = useToastConfig();
   const location = useLocation();
   const mainRef = useRef<HTMLElement | null>(null);
-  const isFirstRouteRef = useRef(true);
+  const normalizedPath = location.pathname.replace(/\/+$/, "") || "/";
+  const routeKey = `${normalizedPath}${location.hash}`;
+  const prevRouteRef = useRef(routeKey);
 
   useEffect(() => {
-    const path = location.pathname;
-    if (path === "/") {
+    if (normalizedPath === "/") {
       document.title = "@steelmasterj/js-components-react — Playground";
-    } else if (path.startsWith("/components/")) {
-      const slug = path.slice("/components/".length);
+    } else if (normalizedPath.startsWith("/components/")) {
+      const slug = normalizedPath.slice("/components/".length);
       const doc = getComponentDoc(slug);
       document.title = doc
         ? `${doc.name} — @steelmasterj/js-components-react`
@@ -58,24 +59,29 @@ function AppShell() {
       document.title = "Page Not Found — @steelmasterj/js-components-react";
     }
 
+    const didRouteChange = prevRouteRef.current !== routeKey;
+    prevRouteRef.current = routeKey;
+    if (!didRouteChange) return;
+
     if (location.hash) {
       const targetId = location.hash.slice(1);
       const targetEl = targetId ? document.getElementById(targetId) : null;
-      if (targetEl && typeof targetEl.scrollIntoView === "function") {
-        targetEl.scrollIntoView();
+      if (targetEl) {
+        if (typeof targetEl.scrollIntoView === "function") {
+          targetEl.scrollIntoView();
+        }
+        targetEl.focus({ preventScroll: true });
+      } else {
+        mainRef.current?.focus({ preventScroll: true });
       }
-    } else if (!isFirstRouteRef.current && typeof window !== "undefined") {
-      if (typeof window.scrollTo === "function") {
-        window.scrollTo(0, 0);
-      }
+      return;
     }
 
-    if (isFirstRouteRef.current) {
-      isFirstRouteRef.current = false;
-    } else if (!location.hash) {
-      mainRef.current?.focus({ preventScroll: true });
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, 0);
     }
-  }, [location.pathname, location.hash]);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [normalizedPath, location.hash, routeKey]);
 
   return (
     <div className="site-shell">

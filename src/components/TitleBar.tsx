@@ -112,6 +112,13 @@ export const JsTitleBar = forwardRef<HTMLElement, JsTitleBarProps>(
 
     const shouldParse = (section: string): boolean => {
       if (typeof parseMarkdown === "boolean") return parseMarkdown;
+      if (Array.isArray(parseMarkdown)) {
+        return (
+          parseMarkdown.includes("*") ||
+          parseMarkdown.includes(section) ||
+          parseMarkdown.includes("label")
+        );
+      }
       const pm = String(parseMarkdown || "");
       return pm === "*" || pm.includes(section) || pm.includes("label");
     };

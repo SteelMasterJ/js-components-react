@@ -145,6 +145,51 @@ describe("Foundation Components (Batch 2A)", () => {
     expect(document.activeElement).toBe(openBtn);
   });
 
+  it("JsModal nested stack closes only the topmost modal on Escape", async () => {
+    const user = userEvent.setup();
+    const onParentClose = vi.fn();
+    const onChildClose = vi.fn();
+
+    function NestedModals() {
+      const [parentOpen, setParentOpen] = useState(true);
+      const [childOpen, setChildOpen] = useState(true);
+      return (
+        <>
+          <JsModal
+            open={parentOpen}
+            title="Parent Dialog"
+            onOpenChange={setParentOpen}
+            onClose={onParentClose}
+          >
+            <p>Parent body</p>
+          </JsModal>
+          <JsModal
+            open={childOpen}
+            title="Child Dialog"
+            onOpenChange={setChildOpen}
+            onClose={onChildClose}
+          >
+            <p>Child body</p>
+          </JsModal>
+        </>
+      );
+    }
+
+    render(<NestedModals />);
+    expect(screen.getByRole("dialog", { name: "Parent Dialog" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Child Dialog" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(onChildClose).toHaveBeenCalledTimes(1);
+    expect(onParentClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: "Child Dialog" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Parent Dialog" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(onParentClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog", { name: "Parent Dialog" })).not.toBeInTheDocument();
+  });
+
   it("JsTabs supports keyboard arrow navigation, Home/End, numeric IDs, and disabled tabs", async () => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();
@@ -152,10 +197,11 @@ describe("Foundation Components (Batch 2A)", () => {
     render(
       <JsTabs
         ariaLabel="Settings"
+        defaultValue={20}
         items={[
-          { id: "general", label: "General", content: "General content" },
-          { id: "locked", label: "Locked", content: "Locked", disabled: true },
-          { id: "security", label: "Security", content: "Security content" },
+          { id: 10, label: "General", content: "General content" },
+          { id: 15, label: "Locked", content: "Locked", disabled: true },
+          { id: 20, label: "Security", content: "Security content" },
         ]}
         onTabChange={onTabChange}
       />
@@ -164,37 +210,57 @@ describe("Foundation Components (Batch 2A)", () => {
     const generalTab = screen.getByRole("tab", { name: "General" });
     const securityTab = screen.getByRole("tab", { name: "Security" });
 
+    // Numeric ID 20 selected Security initially
+    expect(securityTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Security content")).toBeVisible();
+
+    securityTab.focus();
+    await user.keyboard("{Home}");
     expect(generalTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("General content")).toBeVisible();
 
-    generalTab.focus();
+    // ArrowRight from General skips disabled Locked tab and selects Security
     await user.keyboard("{ArrowRight}");
     expect(securityTab).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Security content")).toBeVisible();
-    expect(onTabChange).toHaveBeenCalledWith(
-      expect.objectContaining({ index: 2 })
+    expect(onTabChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ index: 2, value: 20 })
     );
+
+    await user.keyboard("{Home}");
+    expect(generalTab).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{End}");
+    expect(securityTab).toHaveAttribute("aria-selected", "true");
   });
 
-  it("JsNavItem renders button, external link, valid menu hierarchy, and APG keyboard nav", async () => {
+  it("JsNavItem renders accessible icon-only triggers, valid menu hierarchy, and nested submenu keyboard nav", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     const onToggle = vi.fn();
 
     const { container, rerender } = render(
-      <JsNavItem
-        item={{
-          label: "Docs",
-          linkExt: "https://example.com",
-          tags: ["New"],
-        }}
-      />
+      <>
+        <JsNavItem
+          item={{
+            label: "Docs",
+            linkExt: "https://example.com",
+            tags: ["New"],
+          }}
+        />
+        <JsNavItem
+          item={{
+            icon: "list-ul",
+            tip: "List View",
+            button: "button",
+          }}
+        />
+      </>
     );
     const extLink = screen.getByRole("link", { name: /Docs/ });
     expect(extLink).toHaveAttribute("target", "_blank");
     expect(extLink).toHaveAttribute("rel", "noopener noreferrer");
-    // JsNavItemTags renders <span> inside <a>/<button>, never <ul>
     expect(extLink.querySelector("ul")).not.toBeInTheDocument();
+    // Icon-only trigger derives accessible name from tip
+    expect(screen.getByRole("button", { name: "List View" })).toBeInTheDocument();
 
     rerender(
       <JsNavItem
@@ -203,6 +269,10 @@ describe("Foundation Components (Batch 2A)", () => {
           items: [
             { header: true, label: "Account" },
             { label: "Profile", onClick },
+            {
+              label: "More",
+              items: [{ label: "Sub Action", button: "button" }],
+            },
             { divider: true },
             { label: "Sign out", button: "button" },
           ],
@@ -220,14 +290,25 @@ describe("Foundation Components (Batch 2A)", () => {
     expect(onToggle).toHaveBeenCalledWith(true);
 
     const profileItem = screen.getByRole("menuitem", { name: "Profile" });
+    const moreItem = screen.getByRole("menuitem", { name: "More" });
     const signOutItem = screen.getByRole("menuitem", { name: "Sign out" });
     expect(document.activeElement).toBe(profileItem);
-    // Intermediate JsNavItem wrapper inside role="menu" has role="none"
     expect(container.querySelector('.js-nav-item__menu-entry > .js-nav-item')).toHaveAttribute(
       "role",
       "none"
     );
 
+    // ArrowDown moves to submenu trigger, ArrowRight opens submenu, ArrowLeft closes it back
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(moreItem);
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Sub Action" })
+    );
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(moreItem);
+
+    // ArrowDown from submenu trigger continues to Sign out in parent menu
     await user.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(signOutItem);
 
@@ -245,6 +326,9 @@ describe("Foundation Components (Batch 2A)", () => {
           notifyColor="red"
           live={true}
         />
+        <JsNavItemNotify
+          item={{ notifyCount: 3, notifyLabel: "Unread" }}
+        />
         <JsNavItemTags item={{ tags: ["Beta", "New"] }} />
       </>
     );
@@ -253,6 +337,7 @@ describe("Foundation Components (Batch 2A)", () => {
     expect(badge).toHaveAttribute("aria-live", "polite");
     expect(badge).not.toHaveAttribute("aria-label");
     expect(badge).toHaveTextContent("3 alerts");
+    expect(screen.getByText("3 Unread")).toBeInTheDocument();
     expect(container.querySelector("ul.js-nav-item-tags")).not.toBeInTheDocument();
     expect(screen.getByText("Beta")).toBeInTheDocument();
     expect(screen.getByText("New")).toBeInTheDocument();

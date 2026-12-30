@@ -33,6 +33,7 @@ export default defineConfig(({ command, mode }) => {
               tsconfigPath: resolve(__dirname, "tsconfig.build.json"),
               entryRoot: resolve(__dirname, "src"),
               outDir: resolve(__dirname, "dist"),
+              rollupTypes: true,
             }),
           ]
         : []),

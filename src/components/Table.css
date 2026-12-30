@@ -1,4 +1,5 @@
 .js-table {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   border: 1px solid var(--js-color-border);
@@ -9,7 +10,7 @@
 }
 
 .js-table:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: var(--js-focus-offset);
 }
 
@@ -172,7 +173,7 @@
 }
 
 .js-table__cell--interactive:focus-visible {
-  outline: var(--js-focus-ring);
+  outline: 2px solid var(--js-color-focus);
   outline-offset: -2px;
 }
 
@@ -232,7 +233,9 @@
 /* Dark theme */
 .js-table--dark {
   --js-color-focus: var(--js-color-focus-dark);
+  --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
+  --js-color-link-hover: var(--js-color-info-dark-text);
   background-color: var(--js-color-surface-dark);
   border-color: var(--js-color-divider-dark);
   color: var(--js-color-text-inverse);
@@ -275,17 +278,18 @@
   border-color: var(--js-color-divider-dark);
 }
 
-.js-table--dark .js-table__cell--interactive {
+.js-table--dark .js-table__cell--interactive:not([class*="js-table__cell--theme-"]) {
   color: var(--js-color-primary-soft);
 }
 
-.js-table--dark .js-table__cell--interactive:hover {
+.js-table--dark .js-table__cell--interactive:not([class*="js-table__cell--theme-"]):hover {
   background-color: var(--js-color-surface-dark-hover);
   color: var(--js-color-text-inverse);
 }
 
 @media (pointer: coarse) {
   .js-table__cell--interactive {
+    min-width: min(100%, var(--js-touch-min));
     min-height: var(--js-touch-min);
   }
 }

@@ -49,6 +49,7 @@ export interface JsInputRadioProps extends NativeRadioPassthrough {
   theme?: JsTheme;
   parseMarkdown?: JsParseMarkdown;
   className?: string;
+  "data-testid"?: string;
 }
 
 export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
@@ -77,8 +78,11 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
       className = "",
       style,
       uid: _uid,
+      "aria-label": userAriaLabel,
+      "aria-labelledby": userAriaLabelledBy,
       "aria-describedby": userDescribedBy,
       "aria-invalid": userAriaInvalid,
+      "data-testid": userTestId,
       ...restInputAttrs
     },
     ref
@@ -126,8 +130,11 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
         id={fieldId}
         role="radiogroup"
         disabled={disabled}
+        aria-label={userAriaLabel}
+        aria-labelledby={userAriaLabelledBy}
         aria-invalid={resolvedAriaInvalid}
         aria-describedby={mergedDescribedBy}
+        data-testid={userTestId}
         className={[
           "js-input-radio",
           `js-input-radio--${size}`,
