@@ -1,0 +1,151 @@
+.js-tabs {
+  font-family: var(--js-font-family);
+  color: var(--js-color-text);
+  min-width: 0;
+}
+
+.js-tabs__list {
+  display: flex;
+  align-items: stretch;
+  gap: var(--js-space-1);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  background-color: var(--js-color-surface-alt);
+  border-bottom: 1px solid var(--js-color-border);
+  border-radius: var(--js-radius-md) var(--js-radius-md) 0 0;
+  padding: var(--js-space-1) var(--js-space-1) 0;
+}
+
+.js-tabs__list--start {
+  justify-content: flex-start;
+}
+
+.js-tabs__list--center {
+  justify-content: center;
+}
+
+.js-tabs__list--stretch .js-tabs__tab {
+  flex: 1 1 auto;
+}
+
+.js-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--js-space-2);
+  min-height: var(--js-touch-min);
+  padding: var(--js-space-2) var(--js-space-4);
+  border: 0;
+  border-radius: var(--js-radius-sm) var(--js-radius-sm) 0 0;
+  background: transparent;
+  color: var(--js-color-text-muted);
+  font-family: inherit;
+  font-size: var(--js-font-size-md);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--js-transition-fast),
+    color var(--js-transition-fast);
+}
+
+.js-tabs__tab:hover:not(:disabled):not(.js-tabs__tab--active) {
+  background-color: var(--js-color-surface-hover);
+  color: var(--js-color-text);
+}
+
+.js-tabs__tab:focus-visible {
+  outline: var(--js-focus-ring);
+  outline-offset: -2px;
+}
+
+.js-tabs__tab--active {
+  color: var(--js-color-primary);
+  background-color: var(--js-color-surface);
+}
+
+.js-tabs__tab--active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: var(--js-color-primary);
+  border-radius: 3px 3px 0 0;
+}
+
+.js-tabs__tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.js-tabs__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25em;
+  padding: 0.05em 0.4em;
+  border-radius: var(--js-radius-pill);
+  font-size: 0.75em;
+  font-weight: 700;
+  background-color: var(--js-color-primary-soft);
+  color: var(--js-color-primary-hover);
+}
+
+.js-tabs__panel {
+  padding: var(--js-space-4);
+  background-color: var(--js-color-surface);
+  border: 1px solid var(--js-color-border);
+  border-top: 0;
+  border-radius: 0 0 var(--js-radius-md) var(--js-radius-md);
+}
+
+.js-tabs__panel:focus-visible {
+  outline: var(--js-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Sizes */
+.js-tabs--sm .js-tabs__tab {
+  font-size: var(--js-font-size-sm);
+  padding: var(--js-space-1) var(--js-space-3);
+}
+
+.js-tabs--lg .js-tabs__tab {
+  font-size: var(--js-font-size-lg);
+  padding: var(--js-space-3) var(--js-space-5);
+}
+
+/* Dark theme */
+.js-tabs--dark {
+  color: var(--js-color-text-inverse);
+}
+
+.js-tabs--dark .js-tabs__list {
+  background-color: var(--js-color-surface-dark);
+  border-bottom-color: var(--js-color-divider-dark);
+}
+
+.js-tabs--dark .js-tabs__tab {
+  color: var(--js-color-text-inverse-muted);
+}
+
+.js-tabs--dark .js-tabs__tab:hover:not(:disabled):not(.js-tabs__tab--active) {
+  background-color: var(--js-color-surface-dark-hover);
+  color: var(--js-color-text-inverse);
+}
+
+.js-tabs--dark .js-tabs__tab--active {
+  background-color: var(--js-color-surface-dark-hover);
+  color: var(--js-color-text-inverse);
+}
+
+.js-tabs--dark .js-tabs__tab--active::after {
+  background-color: var(--js-color-primary-soft);
+}
+
+.js-tabs--dark .js-tabs__panel {
+  background-color: var(--js-color-surface-dark);
+  border-color: var(--js-color-divider-dark);
+  color: var(--js-color-text-inverse);
+}

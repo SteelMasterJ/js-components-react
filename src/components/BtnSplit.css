@@ -1,0 +1,50 @@
+.js-btn-split {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 1px;
+}
+
+.js-btn-split__item {
+  display: flex;
+}
+
+/* Grow modes */
+.js-btn-split--grow-first,
+.js-btn-split--grow-first-hover,
+.js-btn-split--grow-first-hover-1,
+.js-btn-split--grow-last,
+.js-btn-split--grow-all {
+  display: flex;
+  width: 100%;
+}
+
+.js-btn-split--grow-first > .js-btn-split__item:first-child,
+.js-btn-split--grow-first-hover > .js-btn-split__item:first-child,
+.js-btn-split--grow-first-hover-1 > .js-btn-split__item:first-child {
+  flex: 1 1 auto;
+}
+
+.js-btn-split--grow-last > .js-btn-split__item:last-child {
+  flex: 1 1 auto;
+}
+
+.js-btn-split--grow-all > .js-btn-split__item {
+  flex: 1 1 0;
+}
+
+/* Spaced pill mode */
+.js-btn-split--spaced {
+  justify-content: space-between;
+  gap: var(--js-space-2);
+}
+
+@media (max-width: 480px) {
+  .js-btn-split {
+    flex-wrap: wrap;
+    row-gap: var(--js-space-1);
+  }
+}

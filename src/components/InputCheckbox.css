@@ -1,0 +1,187 @@
+.js-input-checkbox {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--js-space-1);
+  font-family: var(--js-font-family);
+  color: var(--js-color-text);
+}
+
+.js-input-checkbox__legend {
+  padding: 0;
+  margin-bottom: var(--js-space-1);
+  font-size: var(--js-font-size-sm);
+  font-weight: 600;
+  color: var(--js-color-text);
+}
+
+.js-input-checkbox__box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--js-space-2);
+  padding: var(--js-space-3);
+  border: 1px solid var(--js-color-border-strong);
+  border-radius: var(--js-radius-sm);
+  background-color: var(--js-color-surface);
+}
+
+.js-input-checkbox__box:focus-within {
+  border-color: var(--js-color-focus);
+  box-shadow: 0 0 0 2px rgba(0, 95, 204, 0.2);
+}
+
+.js-input-checkbox__icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--js-color-text-muted);
+  padding-top: 0.15rem;
+}
+
+.js-input-checkbox__layout {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: var(--js-space-2) var(--js-space-4);
+}
+
+.js-input-checkbox__layout--cols-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+}
+
+.js-input-checkbox__layout--cols-1 {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.js-input-checkbox__layout--cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.js-input-checkbox__layout--cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.js-input-checkbox__layout--cols-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.js-input-checkbox__layout--cols-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.js-input-checkbox__layout--rows,
+.js-input-checkbox__layout--spaced,
+.js-input-checkbox__layout--centered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.js-input-checkbox__layout--spaced {
+  justify-content: space-between;
+}
+
+.js-input-checkbox__layout--centered {
+  justify-content: center;
+}
+
+.js-input-checkbox__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  font-size: var(--js-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.js-input-checkbox__option--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.js-input-checkbox__native {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  accent-color: var(--js-color-primary);
+  cursor: inherit;
+  flex-shrink: 0;
+}
+
+.js-input-checkbox__native:focus-visible {
+  outline: var(--js-focus-ring);
+  outline-offset: var(--js-focus-offset);
+}
+
+.js-input-checkbox__error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: var(--js-font-size-xs);
+  font-weight: 600;
+  color: var(--js-color-danger);
+}
+
+.js-input-checkbox__hint {
+  margin: 0;
+  font-size: var(--js-font-size-xs);
+  color: var(--js-color-text-muted);
+}
+
+.js-input-checkbox--invalid .js-input-checkbox__box {
+  border-color: var(--js-color-danger);
+}
+
+.js-input-checkbox--disabled .js-input-checkbox__box {
+  background-color: var(--js-color-disabled-bg);
+  color: var(--js-color-disabled-text);
+  border-color: var(--js-color-border);
+}
+
+/* Sizes */
+.js-input-checkbox--sm .js-input-checkbox__option {
+  font-size: var(--js-font-size-xs);
+}
+
+.js-input-checkbox--lg .js-input-checkbox__option {
+  font-size: var(--js-font-size-md);
+}
+
+.js-input-checkbox--xl .js-input-checkbox__option {
+  font-size: var(--js-font-size-lg);
+}
+
+/* Dark theme */
+.js-input-checkbox--dark,
+.js-input-checkbox--dark .js-input-checkbox__legend {
+  color: var(--js-color-text-inverse);
+}
+
+.js-input-checkbox--dark .js-input-checkbox__box {
+  background-color: var(--js-color-surface-dark);
+  border-color: var(--js-color-divider-dark);
+  color: var(--js-color-text-inverse);
+}
+
+.js-input-checkbox--dark .js-input-checkbox__hint {
+  color: var(--js-color-text-inverse-muted);
+}
+
+@media (max-width: 520px) {
+  .js-input-checkbox__layout--cols-2,
+  .js-input-checkbox__layout--cols-3,
+  .js-input-checkbox__layout--cols-4,
+  .js-input-checkbox__layout--cols-5 {
+    grid-template-columns: 1fr;
+  }
+}

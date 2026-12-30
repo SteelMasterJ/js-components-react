@@ -1,0 +1,80 @@
+import type { ReactNode } from "react";
+import { renderIconProp } from "../Icon";
+import { pluralize } from "../../utils/search";
+import type { JsNavItemData, JsNotifyColor } from "../../types";
+import "./NavItemNotify.css";
+
+const VALID_COLORS = new Set<JsNotifyColor>([
+  "grey",
+  "gray",
+  "blue",
+  "green",
+  "red",
+  "orange",
+  "light",
+  "white",
+]);
+
+export interface JsNavItemNotifyProps {
+  item: JsNavItemData;
+  notifyColor?: JsNotifyColor;
+  live?: boolean;
+  icon?: ReactNode;
+  className?: string;
+}
+
+export function JsNavItemNotify({
+  item,
+  notifyColor = "orange",
+  live = false,
+  icon,
+  className = "",
+}: JsNavItemNotifyProps) {
+  const count = item.notifyCount ?? 0;
+  const hasNotify = Boolean(
+    count > 0 || item.notifyLabel || item.notifyIcon || icon != null
+  );
+
+  if (!hasNotify) return null;
+
+  const isCountOnly = Boolean(
+    count > 0 && !item.notifyLabel && !item.notifyIcon && icon == null
+  );
+
+  const rawColor = item.notifyColor || notifyColor || "orange";
+  const resolvedColor = VALID_COLORS.has(rawColor) ? rawColor : "orange";
+
+  const tipText = item.notifyTip
+    ? item.notifyTip
+    : count > 0
+      ? pluralize(count, item.notifyUnits)
+      : "";
+
+  const accessibleLabel = tipText || item.notifyLabel || "";
+
+  return (
+    <span
+      className={[
+        "js-nav-item-notify",
+        `js-nav-item-notify--${resolvedColor}`,
+        isCountOnly ? "js-nav-item-notify--count-only" : "",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      title={tipText || undefined}
+      aria-label={accessibleLabel || undefined}
+      aria-live={live ? "polite" : undefined}
+    >
+      {count > 0 && <span className="js-nav-item-notify__count">{count}</span>}
+      {item.notifyLabel && (
+        <span className="js-nav-item-notify__label">{item.notifyLabel}</span>
+      )}
+      {icon != null
+        ? icon
+        : item.notifyIcon
+          ? renderIconProp(item.notifyIcon)
+          : null}
+    </span>
+  );
+}

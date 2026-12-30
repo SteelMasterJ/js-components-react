@@ -1,0 +1,7 @@
+.js-nav-item-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.9em;
+}

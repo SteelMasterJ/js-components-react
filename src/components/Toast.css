@@ -1,0 +1,126 @@
+.js-toast-region {
+  position: fixed;
+  z-index: var(--js-z-toast);
+  width: min(calc(100vw - 2rem), 24rem);
+  pointer-events: none;
+  font-family: var(--js-font-family);
+}
+
+.js-toast-region--top-right {
+  top: var(--js-space-4);
+  right: var(--js-space-4);
+}
+
+.js-toast-region--top-left {
+  top: var(--js-space-4);
+  left: var(--js-space-4);
+}
+
+.js-toast-region--top-center {
+  top: var(--js-space-4);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.js-toast-region--bottom-right {
+  bottom: var(--js-space-4);
+  right: var(--js-space-4);
+}
+
+.js-toast-region--bottom-left {
+  bottom: var(--js-space-4);
+  left: var(--js-space-4);
+}
+
+.js-toast-region--bottom-center {
+  bottom: var(--js-space-4);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.js-toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--js-space-2);
+}
+
+.js-toast-item {
+  position: relative;
+  pointer-events: auto;
+  border-radius: var(--js-radius-md);
+  box-shadow: var(--js-shadow-lg);
+  overflow: hidden;
+  animation: js-toast-in var(--js-transition-base) ease;
+}
+
+.js-toast-alert {
+  box-shadow: none;
+}
+
+.js-toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: currentColor;
+  opacity: 0.45;
+  transform-origin: left center;
+  animation: js-toast-progress var(--js-toast-duration, 5000ms) linear forwards;
+  pointer-events: none;
+}
+
+.js-toast-item--paused .js-toast-progress {
+  animation-play-state: paused;
+}
+
+@keyframes js-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes js-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .js-toast-region--top-right,
+  .js-toast-region--top-left,
+  .js-toast-region--top-center {
+    top: var(--js-space-2);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .js-toast-region--bottom-right,
+  .js-toast-region--bottom-left,
+  .js-toast-region--bottom-center {
+    bottom: var(--js-space-2);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-toast-progress {
+    animation: none;
+    display: none;
+  }
+
+  .js-toast-item {
+    animation: none;
+  }
+}

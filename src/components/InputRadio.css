@@ -1,0 +1,146 @@
+.js-input-radio {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--js-space-1);
+  font-family: var(--js-font-family);
+  color: var(--js-color-text);
+}
+
+.js-input-radio__legend {
+  padding: 0;
+  margin-bottom: var(--js-space-1);
+  font-size: var(--js-font-size-sm);
+  font-weight: 600;
+  color: var(--js-color-text);
+}
+
+.js-input-radio__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--js-space-2) var(--js-space-4);
+  padding: var(--js-space-2) var(--js-space-3);
+  border: 1px solid var(--js-color-border-strong);
+  border-radius: var(--js-radius-sm);
+  background-color: var(--js-color-surface);
+}
+
+.js-input-radio__list--dots {
+  justify-content: flex-start;
+  gap: var(--js-space-3);
+  border-color: transparent;
+  background-color: transparent;
+  padding: var(--js-space-1) 0;
+}
+
+.js-input-radio__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  font-size: var(--js-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.js-input-radio__option--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.js-input-radio__native {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  accent-color: var(--js-color-primary);
+  cursor: inherit;
+  flex-shrink: 0;
+}
+
+.js-input-radio__native:focus-visible {
+  outline: var(--js-focus-ring);
+  outline-offset: var(--js-focus-offset);
+}
+
+/* Swatch / Dot radio style */
+.js-input-radio__native--dot {
+  appearance: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 2px solid var(--js-color-border-strong);
+  background-color: var(--js-color-surface);
+  background-size: cover;
+  background-position: center;
+  transition: transform var(--js-transition-fast),
+    box-shadow var(--js-transition-fast);
+}
+
+.js-input-radio__native--dot:hover:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.js-input-radio__native--dot:checked {
+  border-color: var(--js-color-text);
+  box-shadow: 0 0 0 2px var(--js-color-surface),
+    0 0 0 4px var(--js-color-primary);
+}
+
+.js-input-radio__error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: var(--js-font-size-xs);
+  font-weight: 600;
+  color: var(--js-color-danger);
+}
+
+.js-input-radio__hint {
+  margin: 0;
+  font-size: var(--js-font-size-xs);
+  color: var(--js-color-text-muted);
+}
+
+.js-input-radio--invalid .js-input-radio__list {
+  border-color: var(--js-color-danger);
+}
+
+.js-input-radio--disabled .js-input-radio__list {
+  background-color: var(--js-color-disabled-bg);
+  color: var(--js-color-disabled-text);
+}
+
+/* Sizes */
+.js-input-radio--sm .js-input-radio__option {
+  font-size: var(--js-font-size-xs);
+}
+
+.js-input-radio--lg .js-input-radio__option {
+  font-size: var(--js-font-size-md);
+}
+
+.js-input-radio--xl .js-input-radio__option {
+  font-size: var(--js-font-size-lg);
+}
+
+/* Dark theme */
+.js-input-radio--dark,
+.js-input-radio--dark .js-input-radio__legend {
+  color: var(--js-color-text-inverse);
+}
+
+.js-input-radio--dark .js-input-radio__list:not(.js-input-radio__list--dots) {
+  background-color: var(--js-color-surface-dark);
+  border-color: var(--js-color-divider-dark);
+  color: var(--js-color-text-inverse);
+}
+
+.js-input-radio--dark .js-input-radio__hint {
+  color: var(--js-color-text-inverse-muted);
+}

@@ -1,0 +1,70 @@
+.js-nav-list {
+  font-family: var(--js-font-family);
+  min-width: 0;
+}
+
+.js-nav-list__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.js-nav-list__items--scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 20rem;
+}
+
+.js-nav-list__entry {
+  position: relative;
+}
+
+.js-nav-list__header {
+  font-size: var(--js-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.4rem 0.65rem 0.2rem;
+}
+
+.js-nav-list__entry:nth-child(n + 2) > .js-nav-list__header {
+  margin-top: 0.35rem;
+}
+
+.js-nav-list__divider {
+  border: 0;
+  height: 1px;
+  margin: 0.35rem 0;
+}
+
+.js-nav-list__custom {
+  padding: 0.25rem 0.5rem;
+}
+
+.js-nav-list--light {
+  color: var(--js-color-text);
+}
+
+.js-nav-list--light .js-nav-list__header {
+  color: var(--js-color-text-muted);
+}
+
+.js-nav-list--light .js-nav-list__divider {
+  background-color: var(--js-color-divider);
+}
+
+.js-nav-list--dark {
+  color: var(--js-color-text-inverse);
+}
+
+.js-nav-list--dark .js-nav-list__header {
+  color: var(--js-color-text-inverse-muted);
+}
+
+.js-nav-list--dark .js-nav-list__divider {
+  background-color: var(--js-color-divider-dark);
+}

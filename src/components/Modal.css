@@ -1,0 +1,132 @@
+.js-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--js-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--js-space-4);
+  background-color: rgba(15, 23, 42, 0.55);
+  overflow-y: auto;
+}
+
+.js-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 34rem);
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  background-color: var(--js-color-surface);
+  color: var(--js-color-text);
+  border: 1px solid var(--js-color-border);
+  border-radius: var(--js-radius-lg);
+  box-shadow: var(--js-shadow-lg);
+  overflow: hidden;
+  font-family: var(--js-font-family);
+}
+
+.js-modal:focus {
+  outline: none;
+}
+
+.js-modal:focus-visible {
+  outline: var(--js-focus-ring);
+  outline-offset: var(--js-focus-offset);
+}
+
+.js-modal--sm {
+  width: min(100%, 24rem);
+}
+
+.js-modal--md {
+  width: min(100%, 34rem);
+}
+
+.js-modal--lg {
+  width: min(100%, 52rem);
+}
+
+.js-modal--full {
+  width: 100%;
+  height: calc(100vh - 2rem);
+  height: calc(100dvh - 2rem);
+}
+
+.js-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--js-space-3);
+  padding: var(--js-space-4) var(--js-space-5);
+  border-bottom: 1px solid var(--js-color-divider);
+}
+
+.js-modal__title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.js-modal__title {
+  margin: 0;
+  font-size: var(--js-font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--js-color-text);
+}
+
+.js-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--js-touch-min);
+  min-height: var(--js-touch-min);
+  padding: var(--js-space-1);
+  border: 0;
+  border-radius: var(--js-radius-md);
+  background: transparent;
+  color: var(--js-color-text-muted);
+  font-size: 1.125rem;
+  cursor: pointer;
+  transition: background-color var(--js-transition-fast),
+    color var(--js-transition-fast);
+}
+
+.js-modal__close:hover {
+  background-color: var(--js-color-surface-hover);
+  color: var(--js-color-text);
+}
+
+.js-modal__close:focus-visible {
+  outline: var(--js-focus-ring);
+  outline-offset: var(--js-focus-offset);
+}
+
+.js-modal__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--js-space-5);
+  line-height: var(--js-line-height);
+}
+
+.js-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--js-space-2);
+  padding: var(--js-space-3) var(--js-space-5);
+  border-top: 1px solid var(--js-color-divider);
+  background-color: var(--js-color-surface-alt);
+}
+
+@media (max-width: 480px) {
+  .js-modal-backdrop {
+    padding: var(--js-space-2);
+  }
+
+  .js-modal__header,
+  .js-modal__body,
+  .js-modal__footer {
+    padding-inline: var(--js-space-4);
+  }
+}
