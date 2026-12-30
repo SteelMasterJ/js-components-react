@@ -75,6 +75,24 @@ describe("Form & Input Components (Batch 2D)", () => {
     expect(trigger).toHaveAttribute("aria-controls");
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onSelectChange).toHaveBeenCalledWith("editor");
+
+    // Autocomplete with 0 matches: pressing Escape from suffix button should not steal focus
+    rerender(
+      <JsInput
+        type="text"
+        label="Search"
+        defaultValue="zzz"
+        suffix={<button type="button">Run search</button>}
+        items={[{ label: "Alpha", value: "alpha" }]}
+      />
+    );
+    const searchInput = screen.getByRole("combobox", { name: "Search" });
+    await user.click(searchInput);
+    const actionBtn = screen.getByRole("button", { name: "Run search" });
+    actionBtn.focus();
+    expect(document.activeElement).toBe(actionBtn);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(actionBtn);
   });
 
   it("JsInputCheckbox supports single/group modes, dark+disabled, native required, and input-level aria-invalid", async () => {
@@ -149,6 +167,7 @@ describe("Form & Input Components (Batch 2D)", () => {
       <JsInputRadio
         label="Accent Color"
         aria-label="Accent color choices"
+        aria-required="true"
         data-testid="accent-group"
         dots
         theme="dark"
@@ -164,8 +183,11 @@ describe("Form & Input Components (Batch 2D)", () => {
 
     const group = screen.getByTestId("accent-group");
     expect(group).toHaveAttribute("role", "radiogroup");
+    expect(group).toHaveAttribute("aria-required", "true");
     expect(group).toHaveClass("js-input-radio--dark", "js-input-radio--disabled");
-    expect(screen.getByRole("radio", { name: "Blue" })).toBeDisabled();
+    const blueRadio = screen.getByRole("radio", { name: "Blue" });
+    expect(blueRadio).toBeDisabled();
+    expect(blueRadio).not.toHaveAttribute("aria-required");
 
     rerender(
       <JsInputRadio

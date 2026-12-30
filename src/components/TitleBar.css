@@ -166,6 +166,7 @@
   --js-focus-ring: 2px solid var(--js-color-focus-dark);
   --js-color-link: var(--js-color-primary-dark-text);
   --js-color-link-hover: var(--js-color-info-dark-text);
+  background-color: var(--js-color-surface-dark);
   color: var(--js-color-text-inverse);
   border-color: var(--js-color-divider-dark);
 }

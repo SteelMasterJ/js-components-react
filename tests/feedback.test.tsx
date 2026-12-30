@@ -58,6 +58,14 @@ describe("Feedback Components (Alert & Toast)", () => {
 
     expect(screen.queryByText("First version")).not.toBeInTheDocument();
     expect(screen.getByText("Global notification")).toBeInTheDocument();
+
+    // Inner alert uses role="note" with no aria-live="off" so parent live region announces toasts
+    const innerAlert = screen
+      .getByText("Global notification")
+      .closest(".js-toast-alert") as HTMLElement;
+    expect(innerAlert).toHaveAttribute("role", "note");
+    expect(innerAlert).not.toHaveAttribute("aria-live");
+
     await user.click(
       screen.getByRole("button", { name: "Dismiss notification" })
     );

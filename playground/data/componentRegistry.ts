@@ -151,6 +151,7 @@ export const COMPONENT_DOCS: ComponentDocEntry[] = [
     props: [
       { name: "val", type: "string", defaultVal: '""', desc: "Source text or inline markdown string." },
       { name: "parse", type: "boolean | string | string[]", defaultVal: "false", desc: "Enables markdown parsing." },
+      { name: "allowLinks", type: "boolean", defaultVal: "true", desc: "Controls whether markdown and bare URLs render as anchor elements." },
       { name: "showTitle", type: "boolean", defaultVal: "false", desc: "Sets stripped plain text as title attribute." },
       { name: "textTestId", type: "string", defaultVal: '""', desc: "Optional data-test-id attribute." },
     ],

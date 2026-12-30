@@ -62,7 +62,14 @@ export function JsIcon({
       {...rest}
       className={classes}
       style={mergedStyle}
-      role={label ? "img" : rest.role}
+      role={
+        rest.role ??
+        (hasAccessibleName &&
+        resolvedAriaHidden !== "true" &&
+        resolvedAriaHidden !== true
+          ? "img"
+          : undefined)
+      }
       aria-label={label || rest["aria-label"]}
       aria-hidden={resolvedAriaHidden}
     >

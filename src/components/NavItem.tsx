@@ -440,7 +440,11 @@ export const JsNavItem = forwardRef<HTMLElement, JsNavItemProps>(
     };
 
     const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLUListElement>) => {
-      if (event.key === "ArrowLeft" && child && dropdownOpenRef.current) {
+      if (
+        event.key === "ArrowLeft" &&
+        (child || itemRole === "menuitem") &&
+        dropdownOpenRef.current
+      ) {
         event.preventDefault();
         event.stopPropagation();
         closeDropdown({ restoreFocus: true });

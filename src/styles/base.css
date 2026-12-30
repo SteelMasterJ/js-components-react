@@ -201,7 +201,7 @@
   position: static;
   transform: none;
   margin: auto;
-  align-self: center;
+  place-self: center;
 }
 
 .js-panel--cover-link .js-panel__action--centered .js-nav-item__trigger {

@@ -454,7 +454,6 @@ export const JsToast = forwardRef<HTMLDivElement, JsToastProps>(function JsToast
           variant={resolvedVariant}
           theme={resolvedTheme}
           role="note"
-          ariaLive="off"
           title={item.title || ""}
           message={item.message || ""}
           icon={item.icon ?? ""}

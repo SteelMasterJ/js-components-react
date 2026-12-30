@@ -82,6 +82,7 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
       "aria-labelledby": userAriaLabelledBy,
       "aria-describedby": userDescribedBy,
       "aria-invalid": userAriaInvalid,
+      "aria-required": userAriaRequired,
       "data-testid": userTestId,
       ...restInputAttrs
     },
@@ -133,6 +134,7 @@ export const JsInputRadio = forwardRef<HTMLInputElement, JsInputRadioProps>(
         aria-label={userAriaLabel}
         aria-labelledby={userAriaLabelledBy}
         aria-invalid={resolvedAriaInvalid}
+        aria-required={userAriaRequired}
         aria-describedby={mergedDescribedBy}
         data-testid={userTestId}
         className={[

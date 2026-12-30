@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { JsPanelNavItem } from "../src/components/PanelNavItem";
+import { JsNavItem } from "../src/components/NavItem";
 import { JsBtnSplit } from "../src/components/BtnSplit";
 import { JsNavList } from "../src/components/NavList";
 import { JsDrop } from "../src/components/Drop";
@@ -119,5 +120,32 @@ describe("Navigation & Menu Components (Batch 2B)", () => {
       expect.anything()
     );
     expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("JsNavItem with itemRole='menuitem' closes submenu on ArrowLeft from inside the submenu", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <div role="menu" aria-label="Parent menu">
+        <JsNavItem
+          itemRole="menuitem"
+          item={{
+            label: "More",
+            items: [{ label: "Sub action", button: "button" }],
+          }}
+        />
+      </div>
+    );
+
+    const trigger = screen.getByRole("menuitem", { name: /More/ });
+    trigger.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const subItem = screen.getByRole("menuitem", { name: "Sub action" });
+    expect(document.activeElement).toBe(subItem);
+
+    await user.keyboard("{ArrowLeft}");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(trigger);
   });
 });

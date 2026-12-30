@@ -140,10 +140,12 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
 
   const onOpenRef = useRef(onOpen);
   const onCloseRef = useRef(onClose);
+  const closeOnEscRef = useRef(closeOnEsc);
   useIsomorphicLayoutEffect(() => {
     onOpenRef.current = onOpen;
     onCloseRef.current = onClose;
-  }, [onOpen, onClose]);
+    closeOnEscRef.current = closeOnEsc;
+  }, [onOpen, onClose, closeOnEsc]);
 
   const setCombinedRef = useCallback(
     (el: HTMLElement | null) => {
@@ -191,13 +193,30 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
       setIsBodyScrollable(el.scrollHeight > el.clientHeight + 1);
     };
     measure();
+
+    const cleanups: Array<() => void> = [];
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(measure);
       ro.observe(el);
-      return () => ro.disconnect();
+      cleanups.push(() => ro.disconnect());
+    } else {
+      window.addEventListener("resize", measure, { passive: true });
+      cleanups.push(() => window.removeEventListener("resize", measure));
     }
-    window.addEventListener("resize", measure, { passive: true });
-    return () => window.removeEventListener("resize", measure);
+
+    if (typeof MutationObserver !== "undefined") {
+      const mo = new MutationObserver(measure);
+      mo.observe(el, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      cleanups.push(() => mo.disconnect());
+    }
+
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -238,7 +257,7 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
 
     const onDocKeyDown = (event: KeyboardEvent) => {
       if (
-        closeOnEsc &&
+        closeOnEscRef.current &&
         event.key === "Escape" &&
         !event.defaultPrevented &&
         openModalStack[openModalStack.length - 1] === modalToken
@@ -262,7 +281,7 @@ export const JsModal = forwardRef<HTMLElement, JsModalProps>(function JsModal(
         prev.focus();
       }
     };
-  }, [isOpen, closeOnEsc, getFocusableElements]);
+  }, [isOpen, getFocusableElements]);
 
   const handleBackdropMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
     backdropMouseDownRef.current = event.target === event.currentTarget;

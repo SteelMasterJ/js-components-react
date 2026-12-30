@@ -14,7 +14,7 @@ export function SiteHeader() {
   const location = useLocation();
   const currentPath = location.pathname.replace(/\/+$/, "") || "/";
   const currentSlug = currentPath.startsWith("/components/")
-    ? currentPath.slice("/components/".length).replace(/\/+$/, "")
+    ? currentPath.slice("/components/".length)
     : "";
 
   const categories = getComponentsByCategory();

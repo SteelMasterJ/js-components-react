@@ -23,6 +23,21 @@ describe("Foundation Components (Batch 2A)", () => {
     const imgIcon = screen.getByRole("img", { name: "Loading" });
     expect(imgIcon).toHaveClass("js-icon--spin");
 
+    // aria-label and aria-labelledby also receive role="img" unless role or aria-hidden overrides it
+    rerender(<JsIcon name="info-circle" aria-label="More information" />);
+    expect(screen.getByRole("img", { name: "More information" })).toBeInTheDocument();
+
+    rerender(
+      <div>
+        <span id="icon-ext-lbl">External label</span>
+        <JsIcon name="info-circle" aria-labelledby="icon-ext-lbl" />
+      </div>
+    );
+    expect(screen.getByRole("img", { name: "External label" })).toBeInTheDocument();
+
+    rerender(<JsIcon name="info-circle" label="Custom role" role="presentation" />);
+    expect(container.querySelector(".js-icon")).toHaveAttribute("role", "presentation");
+
     rerender(
       <JsIcon label="Star">
         <svg data-testid="custom-svg" />
@@ -188,6 +203,50 @@ describe("Foundation Components (Batch 2A)", () => {
     await user.keyboard("{Escape}");
     expect(onParentClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog", { name: "Parent Dialog" })).not.toBeInTheDocument();
+  });
+
+  it("JsModal toggling closeOnEsc while open preserves focus and updates Escape behavior without resetting lifecycle", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    function SubmittingModal() {
+      const [open, setOpen] = useState(true);
+      const [submitting, setSubmitting] = useState(false);
+      return (
+        <JsModal
+          open={open}
+          title="Edit Profile"
+          closeOnEsc={!submitting}
+          onOpenChange={setOpen}
+          onClose={onClose}
+        >
+          <input aria-label="Display name" />
+          <button type="button" onClick={() => setSubmitting((s) => !s)}>
+            Toggle Submitting
+          </button>
+        </JsModal>
+      );
+    }
+
+    render(<SubmittingModal />);
+    const toggleBtn = screen.getByRole("button", { name: "Toggle Submitting" });
+    toggleBtn.focus();
+    expect(document.activeElement).toBe(toggleBtn);
+
+    // Clicking toggles closeOnEsc -> false; focus must remain on the clicked button
+    await user.click(toggleBtn);
+    expect(document.activeElement).toBe(toggleBtn);
+
+    // Escape is now blocked while submitting
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Edit Profile" })).toBeInTheDocument();
+
+    // Toggle back to closeOnEsc -> true; Escape closes cleanly
+    await user.click(toggleBtn);
+    expect(document.activeElement).toBe(toggleBtn);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("JsTabs supports keyboard arrow navigation, Home/End, numeric IDs, and disabled tabs", async () => {

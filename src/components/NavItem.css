@@ -207,6 +207,7 @@
 }
 
 .js-nav-item--thumb .js-nav-item__labels {
+  box-sizing: border-box;
   width: 100%;
   padding: var(--js-space-2);
   background-color: color-mix(in srgb, var(--js-color-surface) 92%, transparent);
@@ -261,11 +262,6 @@
 .js-nav-item--light-text .js-nav-item__trigger:hover,
 .js-nav-item--light-text .js-nav-item__trigger--active {
   background-color: rgba(255, 255, 255, 0.16);
-}
-
-.js-nav-item--dark {
-  --js-color-focus: var(--js-color-focus-dark);
-  --js-focus-ring: 2px solid var(--js-color-focus-dark);
 }
 
 .js-nav-item--dark .js-nav-item__trigger {

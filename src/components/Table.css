@@ -282,7 +282,8 @@
   color: var(--js-color-primary-soft);
 }
 
-.js-table--dark .js-table__cell--interactive:not([class*="js-table__cell--theme-"]):hover {
+.js-table--dark .js-table__cell--interactive:not([class*="js-table__cell--theme-"]):hover,
+.js-table--dark .js-table__cell--interactive.js-table__cell--theme-muted:hover {
   background-color: var(--js-color-surface-dark-hover);
   color: var(--js-color-text-inverse);
 }
